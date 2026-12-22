@@ -15,11 +15,11 @@ import { config } from "../config";
  * arrived — the backbone for evidence anchoring, cross-channel timing
  * (interruption detection), and post-call acoustic metrics. */
 export interface TranscriptEntry {
-  speaker: string;
+  speaker: "caller" | "agent";
   text: string;
   language?: string;
   at?: number;
-  /** Seconds of audio this final segment covers (Deepgram-reported). */
+  /** Milliseconds of audio this final segment covers (converted from Deepgram seconds at capture). */
   duration?: number;
 }
 

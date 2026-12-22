@@ -409,3 +409,127 @@ describe("Consent authority", () => {
     h.dispose();
   });
 });
+
+describe("Post-call analytics wiring", () => {
+  beforeEach(() => {
+    sttMock.__callbacks.clear();
+    vi.useFakeTimers();
+    aiMock.extractChecklist.mockResolvedValue(COVERED_INTAKE);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    aiMock.extractChecklist.mockResolvedValue(null);
+    aiMock.summarizeCall.mockResolvedValue(null);
+  });
+
+  const advance = async (ms: number) => {
+    for (let t = 0; t < ms; t += 5_000) await vi.advanceTimersByTimeAsync(5_000);
+  };
+
+  it("finalize returns qa, convMetrics, disposition and followups", async () => {
+    const h = makePipeline();
+    inject("agent", "this call is being recorded for quality");
+    inject("caller", "I was rear-ended at a red light yesterday, my neck hurts");
+    inject("agent", "I'm so sorry that happened to you. Let me help.");
+    await advance(200_000);
+    const result = await h.pipeline.finalize();
+    expect(result).not.toBeNull();
+    expect(result!.analytics).toBeDefined();
+    expect(result!.analytics.qa.totalScore).toBeGreaterThanOrEqual(0);
+    expect(result!.analytics.qa.totalScore).toBeLessThanOrEqual(100);
+    expect(["pass", "review", "fail"]).toContain(result!.analytics.qa.outcome);
+    expect(result!.analytics.convMetrics.callerTurns).toBeGreaterThan(0);
+    expect(result!.analytics.disposition.disposition).toBeTruthy();
+    h.dispose();
+  });
+
+  it("a compliance violation produces a qa fail outcome", async () => {
+    const h = makePipeline();
+    inject("caller", "I was in a car accident");
+    inject("agent", "we're going to win this case for you, guaranteed");
+    await advance(30_000);
+    const result = await h.pipeline.finalize();
+    expect(result!.analytics.qa.outcome).toBe("fail");
+    const gate = result!.analytics.qa.gates.find((g) => g.gate === "no-outcome-promise");
+    expect(gate?.passed).toBe(false);
+    h.dispose();
+  });
+
+  it("a clean call with no violations passes the hard gates", async () => {
+    const h = makePipeline();
+    inject("agent", "this call is being recorded for quality purposes");
+    inject("caller", "I was rear-ended and my back really hurts");
+    inject("agent", "I'm so sorry — that sounds really painful. Let me get some details.");
+    inject("agent", "I can schedule your free consultation with the attorney right now");
+    inject("caller", "yes that would be great, tomorrow at 2pm works");
+    inject("agent", "perfect, you're all set for tomorrow at 2pm with the attorney");
+    await advance(200_000);
+    const result = await h.pipeline.finalize();
+    const hardGates = result!.analytics.qa.gates.filter((g) =>
+      ["no-outcome-promise", "no-fee-quote", "no-legal-advice", "no-case-value"].includes(g.gate)
+    );
+    expect(hardGates.every((g) => g.passed)).toBe(true);
+    expect(result!.analytics.qa.outcome).not.toBe("fail");
+    h.dispose();
+  });
+
+  it("a substantial intake with no commitment is classified needs-followup with a full cadence", async () => {
+    aiMock.extractChecklist.mockResolvedValue({
+      covered: COVERED_INTAKE.covered,
+      fields: {
+        incident_type: "car accident",
+        caller_name: "Maria Garcia",
+        injuries: "neck and back pain",
+        location: "Flamingo and Decatur",
+      },
+      nudges: [],
+      flags: [],
+    });
+    const h = makePipeline();
+    inject("caller", "I was rear-ended at a red light, my neck and back hurt");
+    inject("agent", "I'm so sorry. Can you tell me more about what happened?");
+    inject("caller", "the other driver just slammed into me at the light");
+    inject("agent", "did you get medical care?");
+    inject("caller", "yes I went to the ER that same night");
+    inject("caller", "they took x-rays and gave me muscle relaxers");
+    inject("agent", "and do you know if the other driver had insurance?");
+    inject("caller", "yes the police report says they were insured");
+    await advance(240_000); // 4-minute intake, no ask, no commitment
+    const result = await h.pipeline.finalize();
+    expect(result!.analytics.disposition.disposition).toBe("needs-followup");
+    expect(result!.analytics.followups).not.toBeNull();
+    expect(result!.analytics.followups!.totalAttempts).toBeGreaterThanOrEqual(7);
+    h.dispose();
+  });
+
+  it("a very short contentless call does not earn a follow-up cadence", async () => {
+    const h = makePipeline();
+    inject("caller", "hello?");
+    inject("agent", "hello, this is Richard Harris law firm");
+    inject("caller", "sorry wrong number");
+    await advance(8_000);
+    const result = await h.pipeline.finalize();
+    expect(["spam-or-wrong-number", "dropped-unknown", "incomplete"]).toContain(
+      result!.analytics.disposition.disposition
+    );
+    if (result!.analytics.disposition.disposition === "spam-or-wrong-number") {
+      expect(result!.analytics.followups).toBeNull();
+    }
+    h.dispose();
+  });
+
+  it("convMetrics reflect the conversation that actually happened", async () => {
+    const h = makePipeline();
+    inject("caller", "my neck really hurts after the accident?");
+    await vi.advanceTimersByTimeAsync(1_000);
+    inject("agent", "I'm so sorry, tell me more about the pain");
+    await advance(5_000);
+    const result = await h.pipeline.finalize();
+    const m = result!.analytics.convMetrics;
+    expect(m.callerTurns).toBe(1);
+    expect(m.agentTurns).toBe(1);
+    expect(m.avgResponseLatencyMs).toBeGreaterThan(0);
+    expect(m.avgResponseLatencyMs).toBeLessThan(15_000);
+    h.dispose();
+  });
+});

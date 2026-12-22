@@ -21,6 +21,14 @@ export interface CallRecord {
   suggestionEvents?: { kind: string; title: string; escalate?: boolean; at: number }[];
   /** Last computed live case score (0-100 + tier). */
   score?: { value: number; tier: string };
+  /** Post-call auto-QA: gates, dimension scores, outcome (fail/review/pass). */
+  qa?: unknown;
+  /** Transcript-derived conversational metrics (talk share, latency, dead air). */
+  convMetrics?: unknown;
+  /** Deterministic outcome classification — auto-suggest, not agent-confirmed. */
+  dispositionAuto?: string;
+  /** Follow-up cadence tasks the classified outcome earns. */
+  followups?: unknown;
   /** Conversion + compliance signals: asks, close prompts, violations, disclosure. */
   conversion?: {
     askEvents: { type: string; at: number }[];

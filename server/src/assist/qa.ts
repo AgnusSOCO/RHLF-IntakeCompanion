@@ -491,7 +491,9 @@ function discoveryDimension(input: {
   if (ratio >= 0.75) {
     findings.push({ positive: true, text: "Strong coverage of standard intake fields" });
   }
-  if (ratio > 0 && ratio < 0.5) {
+  // Sparse coverage only rates conversations that actually happened — an
+  // empty transcript is a dropped call, not a discovery failure.
+  if (total > 0 && entries.length > 0 && ratio < 0.5) {
     findings.push({
       positive: false,
       text: "Sparse coverage — most standard intake fields missing",
@@ -648,6 +650,8 @@ function empathyDimension(input: { entries: Entry[]; summary: CallSummary | null
 
   // Robotic red flag: caller described injury/pain and the agent never even
   // engaged with it — no empathy marker, not even a clinical follow-up.
+  // Acknowledgment must come AFTER the description: warmth that preceded the
+  // injury cannot be a response to it.
   const injuryIndex = entries.findIndex((e) => !isAgent(e) && CALLER_INJURY_RE.test(e.folded));
   let injuryIgnored = false;
   let injuryEntry: Entry | undefined;
@@ -655,9 +659,13 @@ function empathyDimension(input: { entries: Entry[]; summary: CallSummary | null
     injuryEntry = entries[injuryIndex];
     const laterAgentEntries = entries.slice(injuryIndex + 1).filter(isAgent);
     if (laterAgentEntries.length > 0) {
-      const anyEmpathy = familyHits.size > 0;
+      const anyEmpathyAfter = laterAgentEntries.some((e) =>
+        EMPATHY_FAMILIES.some((family) =>
+          family.pattern.test(family.stripPardon ? stripPardonSorry(e.folded) : e.folded)
+        )
+      );
       const anyEngagement = laterAgentEntries.some((e) => AGENT_INJURY_ENGAGE_RE.test(e.folded));
-      injuryIgnored = !anyEmpathy && !anyEngagement;
+      injuryIgnored = !anyEmpathyAfter && !anyEngagement;
     }
     // No agent turn after the injury description => no opportunity to
     // acknowledge; penalizing that would score bad luck as bad skill.
@@ -677,7 +685,7 @@ function empathyDimension(input: { entries: Entry[]; summary: CallSummary | null
       evidence: evidenceAt(hit.entry.at, firstWords(hit.entry.text)),
     });
   }
-  if (anyHitEarly && families >= 2) {
+  if (anyHitEarly) {
     findings.push({ positive: true, text: "Empathy landed early in the call" });
   }
   if (nameEntry) {

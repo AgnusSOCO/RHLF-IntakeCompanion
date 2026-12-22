@@ -8,6 +8,10 @@ import { computeCaseScore, flagKey, CaseScore } from "../assist/score";
 import { scanFastFlags } from "../assist/fastFlags";
 import { scanAgentCompliance, detectRecordingDisclosure, detectTextConsent, DISCLOSURE_TIMEOUT_MS } from "../assist/compliance";
 import { detectAsk, detectBuyingSignal, evaluateClose, shouldPromptPassengers, AskEvent, CloseContext } from "../assist/closeEngine";
+import { scoreCallQa, QaResult } from "../assist/qa";
+import { computeConversationMetrics, ConversationMetrics } from "../assist/conversationMetrics";
+import { classifyDisposition, DispositionResult } from "../assist/disposition";
+import { buildFollowupPlan, FollowupPlan } from "../assist/followup";
 import { config } from "../config";
 
 /**
@@ -154,7 +158,7 @@ export class CallPipeline {
         text: r.text,
         language: r.language,
         at: Date.now(),
-        duration: r.duration,
+        duration: r.duration > 0 ? Math.round(r.duration * 1000) : undefined,
       };
       this.history.push(entry);
       if (this.history.length > MAX_HISTORY) this.history.shift();
@@ -671,6 +675,12 @@ export class CallPipeline {
       disclosureGiven: boolean;
     };
     fields: Record<string, string>;
+    analytics: {
+      qa: QaResult;
+      convMetrics: ConversationMetrics;
+      disposition: DispositionResult;
+      followups: FollowupPlan | null;
+    };
   } | null> {
     if (this.finalized) return null;
     this.finalized = true;
@@ -683,7 +693,15 @@ export class CallPipeline {
     // Merge live-extracted caller-card values into the summary fields — the
     // live pass often catches details the one-shot summary misses.
     if (summary) {
-      summary.fields = { ...this.liveFields, ...summary.fields };
+      // Empty/"unstated" summary values must not clobber richer live-extracted
+      // ones — the summary sees the whole call but the live pass often caught
+      // details first. Non-empty summary values still win (holistic view).
+      const cleanSummaryFields = Object.fromEntries(
+        Object.entries(summary.fields ?? {}).filter(
+          ([, v]) => typeof v === "string" && v.trim() !== ""
+        )
+      );
+      summary.fields = { ...this.liveFields, ...cleanSummaryFields };
     }
     const coverage = {
       covered: this.lastChecklistItems.filter((i) => i.covered).length,
@@ -693,6 +711,54 @@ export class CallPipeline {
       ? this.lastChecklistItems.filter((i) => !i.covered).map((i) => i.label)
       : [];
     this.bus.removeAllListeners();
+    const conversion = {
+      askEvents: this.askEvents.map((a) => ({ type: a.type, at: a.at })),
+      closePrompts: this.closePromptCount,
+      buyingSignals: this.buyingSignals,
+      violations: this.violations,
+      disclosureGiven: this.disclosureGiven,
+    };
+    const fields = { ...this.liveFields };
+
+    // Post-call intelligence — deterministic, evidence-anchored, cheap enough
+    // to run on every call: QA gates/scorecard, conversational metrics,
+    // outcome classification, and the follow-up cadence the outcome earns.
+    const durationMs = Date.now() - this.startedAt;
+    const convMetrics = computeConversationMetrics(this.fullTranscript, durationMs);
+    const qa = scoreCallQa({
+      transcript: this.fullTranscript,
+      conversion,
+      flags: this.emittedFlags,
+      coverage,
+      missingFields,
+      summary,
+      durationMs,
+    });
+    const disposition = classifyDisposition({
+      transcript: this.fullTranscript,
+      summary,
+      conversion,
+      fields,
+      flags: this.emittedFlags,
+      durationMs,
+    });
+    const callerLanguage = this.fullTranscript.some(
+      (t) => t.speaker === "caller" && (t.language ?? "").toLowerCase().startsWith("es")
+    )
+      ? "es"
+      : "en";
+    const followups = buildFollowupPlan({
+      disposition: disposition.disposition,
+      consentToText: fields.consent_to_text,
+      preferredChannel: fields.preferred_channel,
+      callerLanguage,
+      urgent: summary?.urgent,
+    });
+    console.log(
+      `[analytics] ext=${this.extensionId}: qa=${qa.outcome}/${qa.totalScore} ` +
+        `disp=${disposition.disposition}/${disposition.confidence} ` +
+        `followups=${followups?.totalAttempts ?? 0}`
+    );
     return {
       summary,
       transcript: this.fullTranscript,
@@ -700,14 +766,9 @@ export class CallPipeline {
       flags: this.emittedFlags,
       missingFields,
       score: this.lastScore,
-      conversion: {
-        askEvents: this.askEvents.map((a) => ({ type: a.type, at: a.at })),
-        closePrompts: this.closePromptCount,
-        buyingSignals: this.buyingSignals,
-        violations: this.violations,
-        disclosureGiven: this.disclosureGiven,
-      },
-      fields: { ...this.liveFields },
+      conversion,
+      fields,
+      analytics: { qa, convMetrics, disposition, followups },
     };
   }
 

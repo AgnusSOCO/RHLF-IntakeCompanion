@@ -163,8 +163,9 @@ export class Store {
         (session_id, extension_id, caller_number, started_at, ended_at,
          transcript_segments, suggestions, helpful, unhelpful,
          coverage, coverage_total, summary, transcript, flags,
-         suggestion_events, languages, score, metrics, conversion)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+         suggestion_events, languages, score, metrics, conversion,
+         qa, conv_metrics, disposition_auto, followups)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
        ON CONFLICT (session_id) DO UPDATE SET
          ended_at = EXCLUDED.ended_at,
          transcript_segments = EXCLUDED.transcript_segments,
@@ -180,7 +181,11 @@ export class Store {
          languages = EXCLUDED.languages,
          score = EXCLUDED.score,
          metrics = EXCLUDED.metrics,
-         conversion = EXCLUDED.conversion`,
+         conversion = EXCLUDED.conversion,
+         qa = EXCLUDED.qa,
+         conv_metrics = EXCLUDED.conv_metrics,
+         disposition_auto = EXCLUDED.disposition_auto,
+         followups = EXCLUDED.followups`,
       [
         rec.sessionId,
         rec.extensionId,
@@ -201,6 +206,10 @@ export class Store {
         rec.score ? JSON.stringify(rec.score) : null,
         rec.metrics ? JSON.stringify(rec.metrics) : null,
         rec.conversion ? JSON.stringify(rec.conversion) : null,
+        rec.qa ? JSON.stringify(rec.qa) : null,
+        rec.convMetrics ? JSON.stringify(rec.convMetrics) : null,
+        rec.dispositionAuto ?? null,
+        rec.followups ? JSON.stringify(rec.followups) : null,
       ]
     ).catch((e) => console.error("[store] saveCall:", e.message));
   }
@@ -365,6 +374,12 @@ export class Store {
       disposition: r.disposition ?? undefined,
       notes: r.notes ?? undefined,
       score: r.score ?? undefined,
+      conversion: r.conversion ?? undefined,
+      metrics: r.metrics ?? undefined,
+      qa: r.qa ?? undefined,
+      convMetrics: r.conv_metrics ?? undefined,
+      dispositionAuto: r.disposition_auto ?? undefined,
+      followups: r.followups ?? undefined,
     };
   }
 
@@ -480,6 +495,22 @@ export class Store {
     const queue: any[] = [];
     for (const r of rows) {
       const reasons: string[] = [];
+      // Auto-QA outcomes are the strongest supervisor signals: a failed gate
+      // is a compliance event, a low score is a coaching moment.
+      const qaOutcome = r.qa?.outcome;
+      if (qaOutcome === "fail") reasons.push("qa_gate_fail");
+      else if (qaOutcome === "review") reasons.push("qa_review");
+      else if (typeof r.qa?.totalScore === "number" && r.qa.totalScore < 55)
+        reasons.push("qa_low_score");
+      // The conversion leak: caller showed buying signals but no ask was ever
+      // made. These are the most expensive missed calls in the business.
+      const conv = r.conversion;
+      if (
+        conv &&
+        (conv.buyingSignals ?? 0) > 0 &&
+        (conv.askEvents ?? []).length === 0
+      )
+        reasons.push("missed_close");
       const cov = r.coverage_total > 0 ? r.coverage / r.coverage_total : null;
       if (cov !== null && cov < 0.5) reasons.push("low_coverage");
       if ((r.flags ?? []).some((f: any) => f.severity === "alert"))
@@ -491,6 +522,12 @@ export class Store {
       queue.push({ ...this.rowToRecord(r), qaReasons: reasons });
       if (queue.length >= limit) break;
     }
+    // Most urgent first: gate failures, then review/low-score, then the rest.
+    const rank = (q: any) =>
+      q.qaReasons.includes("qa_gate_fail") ? 0 :
+      q.qaReasons.includes("missed_close") ? 1 :
+      q.qaReasons.includes("qa_review") || q.qaReasons.includes("qa_low_score") ? 2 : 3;
+    queue.sort((a, b) => rank(a) - rank(b));
     return queue;
   }
 
