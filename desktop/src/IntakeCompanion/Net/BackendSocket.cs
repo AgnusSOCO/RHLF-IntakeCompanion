@@ -65,15 +65,24 @@ internal sealed class BackendSocket : IDisposable
     {
         var ws = _ws!;
         var buf = new byte[8192];
+        // WebSocket text messages may arrive fragmented across frames; a frame is
+        // not a message. Accumulate until EndOfMessage — parsing a partial frame
+        // as JSON would throw and kill this loop (observed as a disconnect cycle).
+        var message = new MemoryStream();
         try
         {
             while (ws.State == WebSocketState.Open)
             {
                 var result = await ws.ReceiveAsync(buf, _cts!.Token);
                 if (result.MessageType == WebSocketMessageType.Close) break;
-                if (result.MessageType != WebSocketMessageType.Text) continue;
+                if (result.MessageType != WebSocketMessageType.Text) { message.SetLength(0); continue; }
 
-                using var doc = JsonDocument.Parse(new ReadOnlyMemory<byte>(buf, 0, result.Count));
+                message.Write(buf, 0, result.Count);
+                if (!result.EndOfMessage) continue;
+
+                var bytes = message.ToArray();
+                message.SetLength(0);
+                using var doc = JsonDocument.Parse(bytes);
                 OnControl?.Invoke(doc.RootElement.Clone());
             }
         }
