@@ -117,6 +117,14 @@ export function flagKey(label: string): string {
   if (/attorney|lawyer|represent|another firm/.test(t)) return "attorney";
   if (/insur/.test(t)) return "insurance";
   if (/minor|child/.test(t)) return "minor";
+  // Categories shared with the fast-path deterministic scanner (fastFlags.ts)
+  // so a regex hit and the LLM's rewording of the same risk dedupe together.
+  if (/emergency|unconscious|bleeding|not breathing|can'?t breathe|suicid/.test(t)) return "medical-emergency";
+  if (/hit.?and.?run|fled|left the scene|took off/.test(t)) return "hit-and-run";
+  if (/do not (call|contact)|stop (calling|contacting)|don'?t (call|contact)|not to be contacted/.test(t)) return "do-not-contact";
+  if (/recording (the |this )?(call|conversation)/.test(t)) return "recording";
+  if (/partial(ly)? (at )?fault|admits? (some )?fault/.test(t)) return "fault";
+  if (/upset with the firm|complaint|bar association/.test(t)) return "complaint";
   if (/injur|pain|hurt/.test(t)) return "injury";
   return t.slice(0, 36);
 }

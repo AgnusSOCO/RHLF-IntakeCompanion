@@ -5,6 +5,7 @@ import { assistWithAi, askAssistant, extractChecklist, summarizeCall, CallSummar
 import { INTAKE_CHECKLIST, ChecklistItem } from "../assist/checklist";
 import { ScriptEngine, ScriptState } from "../assist/script";
 import { computeCaseScore, flagKey, CaseScore } from "../assist/score";
+import { scanFastFlags } from "../assist/fastFlags";
 import { config } from "../config";
 
 /**
@@ -135,6 +136,17 @@ export class CallPipeline {
     }
 
     clearTimeout(this.specTimer);
+
+    // Fast-path risk scan: high-precision patterns fire in milliseconds —
+    // a medical emergency or "I already have a lawyer" can't wait for the
+    // next LLM extraction pass (up to 12s out).
+    if (!this.paused) {
+      const hits = scanFastFlags(r.text);
+      if (hits.length && this.mergeFlags(hits.map((h) => h.flag))) {
+        this.bus.emit("flags", this.emittedFlags);
+      }
+    }
+
     // If the spec run already covered this utterance — emitted a suggestion,
     // or an AI call is still resolving (its emit is what the agent sees) —
     // the final just confirms it. Don't double-fire or burn a second LLM call.
@@ -344,6 +356,26 @@ export class CallPipeline {
     } satisfies Suggestion);
   }
 
+  /**
+   * Merge newly detected flags into emittedFlags, deduping by category so the
+   * strip shows one chip per issue (newest wording wins). Shared by the fast
+   * deterministic scan (per-final, instant) and the LLM extraction pass (~12s).
+   * Returns true when anything changed.
+   */
+  private mergeFlags(incoming: CallFlag[]): boolean {
+    let changed = false;
+    for (const f of incoming) {
+      const key = flagKey(f.label);
+      const at = this.emittedFlags.findIndex((x) => flagKey(x.label) === key);
+      if (at === -1) this.emittedFlags.push(f);
+      else if (this.emittedFlags[at].label !== f.label || this.emittedFlags[at].severity !== f.severity) {
+        this.emittedFlags[at] = f;
+      } else continue;
+      changed = true;
+    }
+    return changed;
+  }
+
   private refreshChecklist(): void {
     if (this.paused || this.finalized) return;
     // Never overlap extraction passes: a slow LLM would otherwise stack
@@ -378,19 +410,7 @@ export class CallPipeline {
           this.bus.emit("fields", this.liveFields);
         }
         for (const n of result.nudges) this.emitNudge(n.text);
-        // Each pass re-scans the window and rewords the same risks — dedupe by
-        // flag category so the strip shows one chip per issue, newest wording.
-        let flagsChanged = false;
-        for (const f of result.flags) {
-          const key = flagKey(f.label);
-          const at = this.emittedFlags.findIndex((x) => flagKey(x.label) === key);
-          if (at === -1) this.emittedFlags.push(f);
-          else if (this.emittedFlags[at].label !== f.label || this.emittedFlags[at].severity !== f.severity) {
-            this.emittedFlags[at] = f;
-          } else continue;
-          flagsChanged = true;
-        }
-        if (flagsChanged) this.bus.emit("flags", this.emittedFlags);
+        if (this.mergeFlags(result.flags)) this.bus.emit("flags", this.emittedFlags);
         // Live case score — deterministic signal math over the same inputs.
         const score = computeCaseScore({
           checklist: items,
