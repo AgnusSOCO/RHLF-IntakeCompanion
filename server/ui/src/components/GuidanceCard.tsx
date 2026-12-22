@@ -7,7 +7,9 @@ import {
   CornerDownRight,
   Ear,
   MessageCircleQuestion,
+  PenLine,
   Quote,
+  ShieldAlert,
   Sparkles,
   ThumbsDown,
   ThumbsUp,
@@ -54,6 +56,18 @@ const KIND_META = {
     Icon: Ear,
     accent: "border-l-fuchsia-500",
     tile: "bg-fuchsia-50 text-fuchsia-600",
+  },
+  close: {
+    label: "Close now",
+    Icon: PenLine,
+    accent: "border-l-green-600",
+    tile: "bg-green-50 text-green-700",
+  },
+  compliance: {
+    label: "Compliance",
+    Icon: ShieldAlert,
+    accent: "border-l-rose-500",
+    tile: "bg-rose-50 text-rose-600",
   },
 } as const;
 

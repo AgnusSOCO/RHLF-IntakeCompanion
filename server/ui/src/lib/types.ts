@@ -1,7 +1,7 @@
 // Wire protocol shared with server/src/hub.ts — keep in sync.
 
 export type Speaker = "caller" | "agent";
-export type SuggestionKind = "objection" | "faq" | "question" | "ai" | "nudge" | "whisper";
+export type SuggestionKind = "objection" | "faq" | "question" | "ai" | "nudge" | "whisper" | "close" | "compliance";
 
 export interface TranscriptEvent {
   type: "transcript";

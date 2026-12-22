@@ -24,7 +24,13 @@ export interface PlaybookEntry {
   escalate?: boolean;
 }
 
-export type SuggestionKind = "objection" | "faq" | "question" | "ai" | "nudge";
+/**
+ * Card kinds: objection/faq come from the deterministic playbook, question is
+ * the no-LLM escalation fallback, ai is a live LLM draft, nudge is passive
+ * coaching, close is the conversion-critical "ask now" prompt, compliance is
+ * a guardrail correction (agent said something risky).
+ */
+export type SuggestionKind = "objection" | "faq" | "question" | "ai" | "nudge" | "close" | "compliance";
 
 export interface Suggestion {
   kind: SuggestionKind;
