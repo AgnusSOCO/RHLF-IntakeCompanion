@@ -32,6 +32,7 @@ import type {
   AdminFollowupPlan,
   AdminQaDimension,
   AdminQaEvidence,
+  AdminQaGate,
   AdminQaResult,
   AdminTranscriptEntry,
   QaQueueRecord,
@@ -87,9 +88,35 @@ function Evidence({ evidence, className }: { evidence?: AdminQaEvidence; classNa
   );
 }
 
+function PassedGateList({ gates }: { gates: AdminQaGate[] }) {
+  return (
+    <div className="space-y-1.5">
+      {gates.map((gate, index) => (
+        <div key={`${gate.gate ?? "passed-gate"}-${index}`} className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5">
+          <div className="flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-medium text-zinc-700">
+                {sentenceCase(gate.gate) || "Unnamed gate"}
+              </p>
+              <p className="mt-0.5 text-[10.5px] leading-snug text-zinc-500">
+                {cleanText(gate.detail) || "Passed — detail unavailable."}
+              </p>
+              <Evidence evidence={gate.evidence} />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function FailedGates({ qa }: { qa?: AdminQaResult }) {
+  const [showPassed, setShowPassed] = useState(false);
   const gates = arrayOf(qa?.gates);
   const failed = gates.filter((gate) => gate && gate.passed === false);
+  const passed = gates.filter((gate) => gate && gate.passed === true);
+
   if (!failed.length) {
     if (qa?.outcome === "fail" && gates.length === 0) {
       return (
@@ -98,7 +125,12 @@ function FailedGates({ qa }: { qa?: AdminQaResult }) {
         </div>
       );
     }
-    return null;
+    if (!passed.length) return null;
+    return (
+      <DrillSection title="QA gates" icon={ShieldAlert} aside={`${passed.length} passed`}>
+        <PassedGateList gates={passed} />
+      </DrillSection>
+    );
   }
 
   return (
@@ -125,6 +157,21 @@ function FailedGates({ qa }: { qa?: AdminQaResult }) {
           <Evidence evidence={gate.evidence} className="[&_span]:text-red-700 [&_span:last-child]:text-red-400" />
         </div>
       ))}
+
+      {passed.length > 0 && (
+        <div className="border-t border-red-100 pt-2">
+          <button
+            type="button"
+            aria-expanded={showPassed}
+            onClick={() => setShowPassed((value) => !value)}
+            className="flex items-center gap-1.5 rounded-md px-1 py-0.5 text-[10px] font-medium text-zinc-500 transition-colors hover:bg-white hover:text-zinc-700"
+          >
+            <ChevronDown className={cn("h-3 w-3 transition-transform", showPassed && "rotate-180")} />
+            {showPassed ? "Hide" : "Show"} {passed.length} passed gate{passed.length === 1 ? "" : "s"}
+          </button>
+          {showPassed && <div className="mt-1.5"><PassedGateList gates={passed} /></div>}
+        </div>
+      )}
     </DrillSection>
   );
 }
@@ -306,7 +353,8 @@ function SummarySection({ record }: { record: QaQueueRecord }) {
       ? Object.entries(summary.fields).filter(([, value]) => cleanText(value))
       : [];
   const coaching = cleanText(summary?.coaching);
-  if (!text && keyMoments.length === 0 && fieldEntries.length === 0 && !coaching) return null;
+  const missingFields = arrayOf(summary?.missingFields).filter((field) => cleanText(field));
+  if (!text && keyMoments.length === 0 && fieldEntries.length === 0 && !coaching && missingFields.length === 0) return null;
   const nextStep = summary?.nextStep;
   const nextAction = cleanText(nextStep?.action);
 
@@ -326,6 +374,17 @@ function SummarySection({ record }: { record: QaQueueRecord }) {
             </div>
           ))}
         </dl>
+      )}
+      {missingFields.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5">
+          <AlertTriangle className="h-3 w-3 shrink-0 text-amber-600" />
+          <span className="text-[10px] font-medium text-amber-800">Not collected:</span>
+          {missingFields.map((field, index) => (
+            <span key={`${field}-${index}`} className="rounded-full border border-amber-300 bg-white px-1.5 py-px text-[9.5px] font-medium text-amber-700">
+              {humanize(field) || "unknown field"}
+            </span>
+          ))}
+        </div>
       )}
       {coaching && (
         <p className="mt-2 rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] italic text-sky-800">
@@ -414,7 +473,7 @@ function FollowupSection({ followups }: { followups?: AdminFollowupPlan | null }
   if (!followups || typeof followups !== "object") return null;
   const tasks = arrayOf(followups.tasks);
   const count = isFiniteNumber(followups.totalAttempts) ? followups.totalAttempts : tasks.length;
-  const channelValues = Array.isArray(followups.channels)
+  const channelValues = Array.isArray(followups.channels) && followups.channels.length > 0
     ? followups.channels
     : tasks.map((task) => task.channel);
   const channels = uniqueHumanValues(channelValues);
@@ -423,7 +482,7 @@ function FollowupSection({ followups }: { followups?: AdminFollowupPlan | null }
     <DrillSection title="Follow-up plan" icon={CalendarClock} aside={channels.length ? channels.join(" · ") : undefined}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-[16px] font-bold tabular-nums text-zinc-900">{count}</span>
-        <span className="text-[11px] text-zinc-600">follow-up{count === 1 ? "" : "s"} planned</span>
+        <span className="text-[11px] text-zinc-600">{" "}follow-up{count === 1 ? "" : "s"} planned</span>
       </div>
       {tasks.length > 0 && (
         <ul className="mt-2 space-y-1">
@@ -519,6 +578,37 @@ function RecordDiagnostics({ record }: { record: QaQueueRecord }) {
   );
 }
 
+function hasSummaryContent(record: QaQueueRecord): boolean {
+  const summary = record.summary;
+  if (!summary || typeof summary !== "object") return false;
+  const hasFields =
+    summary.fields && typeof summary.fields === "object"
+      ? Object.values(summary.fields).some((value) => cleanText(value))
+      : false;
+  return Boolean(
+    cleanText(summary.summary) ||
+      arrayOf(summary.keyMoments).some((moment) => cleanText(moment)) ||
+      arrayOf(summary.missingFields).some((field) => cleanText(field)) ||
+      cleanText(summary.coaching) ||
+      cleanText(summary.nextStep?.action) ||
+      hasFields
+  );
+}
+
+function hasDiagnosticsContent(record: QaQueueRecord): boolean {
+  return Boolean(
+    isFiniteNumber(record.score?.value) ||
+      (isFiniteNumber(record.coverage) && isFiniteNumber(record.coverageTotal) && record.coverageTotal > 0) ||
+      isFiniteNumber(record.transcriptSegments) ||
+      isFiniteNumber(record.suggestions) ||
+      isFiniteNumber(record.feedback?.helpful) ||
+      isFiniteNumber(record.feedback?.unhelpful) ||
+      isFiniteNumber(record.metrics?.triggerToCardMs?.p50) ||
+      isFiniteNumber(record.metrics?.sttReconnects) ||
+      cleanText(record.disposition)
+  );
+}
+
 /** Expanded supervisor drill-down. Every block independently disappears when its data is absent. */
 export function QaDrilldown({ record }: { record: QaQueueRecord }) {
   const dimensions = orderedDimensions(record.qa?.dimensions);
@@ -527,12 +617,11 @@ export function QaDrilldown({ record }: { record: QaQueueRecord }) {
       dimensions.length ||
       record.conversion ||
       record.convMetrics ||
-      record.summary ||
-      arrayOf(record.transcript).length ||
+      hasSummaryContent(record) ||
+      arrayOf(record.transcript).some((entry) => cleanText(entry.text)) ||
       record.followups ||
-      arrayOf(record.flags).length ||
-      record.score ||
-      record.metrics
+      arrayOf(record.flags).some((flag) => cleanText(flag.label)) ||
+      hasDiagnosticsContent(record)
   );
 
   if (!hasAnyAnalytics) {

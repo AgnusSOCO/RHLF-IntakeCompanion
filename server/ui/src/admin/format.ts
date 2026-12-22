@@ -3,12 +3,14 @@ import type { QaQueueRecord } from "./types";
 /** snake_case / kebab-case / camelCase machine ids -> lowercase words. */
 export function humanize(value: unknown): string {
   if (typeof value !== "string" && typeof value !== "number") return "";
-  const words = String(value)
+  const raw = String(value).trim();
+  if (raw.toLowerCase() === "nextstep") return "next step";
+  const words = raw
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/[_\-/]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return words.toLowerCase();
+  return words.toLowerCase().replace(/\bfollowup\b/g, "follow-up");
 }
 
 export function sentenceCase(value: unknown): string {
@@ -51,20 +53,6 @@ export function formatTimeOfDay(ts: unknown): string {
     minute: "2-digit",
     hour12: true,
   });
-}
-
-/** Queue rows normally show only clock time; older rows need the day for context. */
-export function formatQueueStartTime(ts: unknown): string {
-  const date = dateFromUnknown(ts);
-  if (!date) return "time unavailable";
-  const time = formatTimeOfDay(ts);
-  const today = new Date();
-  const sameDay =
-    date.getFullYear() === today.getFullYear() &&
-    date.getMonth() === today.getMonth() &&
-    date.getDate() === today.getDate();
-  if (sameDay) return time;
-  return `${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })} · ${time}`;
 }
 
 export function formatTimeWithSeconds(ts: unknown): string {

@@ -5,7 +5,7 @@ import {
   clampScore,
   formatDateTime,
   formatDurationMs,
-  formatQueueStartTime,
+  formatTimeOfDay,
   humanize,
   qaReasonLabel,
   queueRecordDurationMs,
@@ -94,7 +94,7 @@ export function QaQueueRow({ record }: { record: QaQueueRecord }) {
             </span>
             <span className="inline-flex items-center gap-1.5" title={startedTitle || undefined}>
               <Clock className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-              <span className="tabular-nums">{formatQueueStartTime(record.startedAt)}</span>
+              <span className="tabular-nums">{formatTimeOfDay(record.startedAt)}</span>
               {durationMs !== undefined && (
                 <span className="text-zinc-400">· {formatDurationMs(durationMs)}</span>
               )}
@@ -113,9 +113,9 @@ export function QaQueueRow({ record }: { record: QaQueueRecord }) {
                 reason unavailable
               </span>
             ) : (
-              reasons.map((reason) => (
+              reasons.map((reason, index) => (
                 <span
-                  key={reason}
+                  key={`${reason}-${index}`}
                   className={cn(
                     "rounded-full border px-1.5 py-0.5 text-[9.5px] font-medium",
                     reasonChipClasses(reason)

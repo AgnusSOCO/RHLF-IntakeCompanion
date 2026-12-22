@@ -77,7 +77,7 @@ function ErrorBanner({ message, onRetry, busy }: { message: string; onRetry: () 
 
 function LoadingSkeleton() {
   return (
-    <div className="space-y-3" aria-label="Loading QA queue">
+    <div className="space-y-3" role="status" aria-live="polite" aria-label="Loading QA queue">
       <div className="h-12 animate-pulse rounded-lg border border-zinc-200 bg-white" />
       {Array.from({ length: 5 }).map((_, index) => (
         <div key={index} className="animate-pulse rounded-lg border border-zinc-200 bg-white px-4 py-3">
