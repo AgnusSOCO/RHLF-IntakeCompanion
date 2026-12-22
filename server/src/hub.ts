@@ -264,6 +264,19 @@ export class Hub {
             ...summary,
           });
         }
+        // Post-call intelligence: QA scorecard, auto-disposition, follow-up
+        // plan — the agent sees their review; admins see it for every call.
+        this.broadcastUi(c.extensionId, {
+          type: "analytics",
+          sessionId: c.telephonySessionId,
+          ...analytics,
+        });
+        this.broadcastAdmin({
+          type: "analytics",
+          extensionId: c.extensionId,
+          sessionId: c.telephonySessionId,
+          ...analytics,
+        });
       })
       .catch(() => {});
   }
@@ -314,6 +327,28 @@ export class Hub {
    * live UI mid-call (and echoes to admins watching). Returns false when the
    * extension isn't connected.
    */
+  /** Agent corrected a lead-sheet field mid-call — route to the live pipeline. */
+  setLiveField(extensionId: string, field: string, value: string): boolean {
+    const pipeline = this.agents.get(extensionId)?.pipeline;
+    if (!pipeline) return false;
+    pipeline.setField(field, value);
+    return true;
+  }
+
+  /** Agent raised their hand mid-call — supervisor alert on the admin channel. */
+  raiseHand(extensionId: string, sessionId: string | undefined, note: string | undefined): void {
+    const rec = sessionId ? this.callLog.get(sessionId) : undefined;
+    this.broadcastAdmin({
+      type: "raiseHand",
+      extensionId,
+      sessionId: sessionId ?? null,
+      callerNumber: rec?.callerNumber ?? null,
+      note: note ?? null,
+      at: Date.now(),
+    });
+    console.log(`[hub] raise-hand: ext=${extensionId} session=${sessionId ?? "?"} note=${note ?? "-"}`);
+  }
+
   whisper(extensionId: string, text: string, author?: string): boolean {
     const e = this.agents.get(extensionId);
     if (!e) return false;

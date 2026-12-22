@@ -326,6 +326,22 @@ export class CallPipeline {
   }
 
   /**
+   * Agent-corrected lead-sheet value (they fixed a misspelled name, a wrong
+   * date). Agent edits beat both deterministic and LLM extraction: the human
+   * is the authority. Tracked so extraction passes never revert a correction.
+   */
+  private agentEditedFields = new Set<string>();
+  setField(field: string, value: string): void {
+    if (this.finalized || !field) return;
+    const key = field.slice(0, 64);
+    const val = value.slice(0, 300);
+    this.agentEditedFields.add(key);
+    if (this.liveFields[key] === val) return;
+    this.liveFields = { ...this.liveFields, [key]: val };
+    this.bus.emit("fields", this.liveFields);
+  }
+
+  /**
    * Agent-initiated assist: the UI sent a free-text question mid-call.
    * Bypasses detection cooldowns — the agent explicitly asked for help.
    */
@@ -615,7 +631,8 @@ export class CallPipeline {
         const changed = Object.entries(result.fields).filter(
           ([k, v]) =>
             this.liveFields[k] !== v &&
-            !(k === "consent_to_text" && this.consentDeterministic)
+            !(k === "consent_to_text" && this.consentDeterministic) &&
+            !this.agentEditedFields.has(k)
         );
         if (changed.length) {
           this.liveFields = { ...this.liveFields, ...Object.fromEntries(changed) };

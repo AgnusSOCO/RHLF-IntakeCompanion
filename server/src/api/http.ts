@@ -248,6 +248,38 @@ export function createHttpApp(
     res.json(result);
   });
 
+  /**
+   * Agent corrects a lead-sheet field mid-call (misspelled name, wrong date).
+   * Live-call only — the human edit becomes authoritative and extraction
+   * passes never revert it. POST /api/field?ext&token {field, value}
+   */
+  app.post("/api/field", (req, res) => {
+    const extensionId = agentAuth(req, store);
+    if (!extensionId) return res.status(401).json({ error: "unauthorized" });
+    const { field, value } = req.body ?? {};
+    if (!field || typeof field !== "string" || typeof value !== "string") {
+      return res.status(400).json({ error: "field and value required" });
+    }
+    const ok = hub.setLiveField(extensionId, field, value);
+    res.status(ok ? 200 : 409).json({ ok });
+  });
+
+  /**
+   * Agent raises their hand mid-call — instant supervisor alert on the admin
+   * channel. POST /api/raise-hand?ext&token {sessionId?, note?}
+   */
+  app.post("/api/raise-hand", (req, res) => {
+    const extensionId = agentAuth(req, store);
+    if (!extensionId) return res.status(401).json({ error: "unauthorized" });
+    const { sessionId, note } = req.body ?? {};
+    hub.raiseHand(
+      extensionId,
+      sessionId ? String(sessionId).slice(0, 80) : undefined,
+      note ? String(note).slice(0, 200) : undefined
+    );
+    res.json({ ok: true });
+  });
+
   /** Agent dispositions their own call: POST /api/disposition?ext&token {sessionId, disposition} */
   app.post("/api/disposition", async (req, res) => {
     const extensionId = agentAuth(req, store);

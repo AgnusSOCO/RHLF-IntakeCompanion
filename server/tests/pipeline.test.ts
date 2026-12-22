@@ -533,3 +533,52 @@ describe("Post-call analytics wiring", () => {
     h.dispose();
   });
 });
+
+describe("Agent field corrections", () => {
+  beforeEach(() => {
+    sttMock.__callbacks.clear();
+    vi.useFakeTimers();
+    aiMock.extractChecklist.mockResolvedValue({
+      covered: {},
+      fields: { caller_name: "Maria Garcia" }, // extraction keeps extracting the WRONG spelling
+      nudges: [],
+      flags: [],
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    aiMock.extractChecklist.mockResolvedValue(null);
+  });
+
+  it("setField updates live fields and emits", () => {
+    const h = makePipeline();
+    h.pipeline.setField("caller_name", "Marya García");
+    const fieldEvents = h.events.filter((e) => e.type === "fields");
+    const last = fieldEvents[fieldEvents.length - 1].data as Record<string, string>;
+    expect(last.caller_name).toBe("Marya García");
+    h.dispose();
+  });
+
+  it("extraction never reverts an agent correction", async () => {
+    const h = makePipeline();
+    inject("caller", "my name is Maria");
+    h.pipeline.setField("caller_name", "Marya García");
+    for (let t = 0; t < 26_000; t += 5_000) await vi.advanceTimersByTimeAsync(5_000);
+    const fieldEvents = h.events.filter((e) => e.type === "fields");
+    const last = fieldEvents[fieldEvents.length - 1].data as Record<string, string>;
+    expect(last.caller_name).toBe("Marya García");
+    h.dispose();
+  });
+
+  it("extraction still fills fields the agent has NOT corrected", async () => {
+    const h = makePipeline();
+    inject("caller", "my name is Maria");
+    h.pipeline.setField("location", "Flamingo and Decatur");
+    for (let t = 0; t < 26_000; t += 5_000) await vi.advanceTimersByTimeAsync(5_000);
+    const fieldEvents = h.events.filter((e) => e.type === "fields");
+    const last = fieldEvents[fieldEvents.length - 1].data as Record<string, string>;
+    expect(last.caller_name).toBe("Maria Garcia"); // extraction value lands
+    expect(last.location).toBe("Flamingo and Decatur"); // correction preserved
+    h.dispose();
+  });
+});
