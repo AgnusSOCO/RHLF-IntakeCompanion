@@ -5,8 +5,6 @@
  */
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 
-process.env.LLM_API_KEY = ""; // deterministic: no LLM path in these tests
-
 // --- Mock the Deepgram stream layer: capture callbacks, no sockets. ---
 vi.mock("../src/audio/stt", () => {
   const callbacks = new Map<string, (r: unknown) => void>();
@@ -49,6 +47,24 @@ import { ObjectionEngine, Suggestion } from "../src/assist/objections";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sttMock = (await import("../src/audio/stt")) as any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const aiMock = (await import("../src/assist/ai")) as any;
+
+/** Extraction result with 7 of 13 checklist fields covered — a solid intake. */
+const COVERED_INTAKE = {
+  covered: {
+    caller_identity: "Maria Garcia, 702-555-1234",
+    incident_type: "rear-end car accident",
+    incident_date: "yesterday afternoon",
+    location: "Flamingo and Decatur",
+    how_it_happened: "rear-ended at a red light",
+    injuries: "neck and back pain",
+    medical: "went to ER same day",
+  },
+  fields: { incident_type: "car accident" },
+  nudges: [],
+  flags: [],
+};
 
 function inject(speaker: "caller" | "agent", text: string, isFinal = true) {
   const cb = sttMock.__callbacks.get(speaker) as (r: unknown) => void;
@@ -68,7 +84,7 @@ function makePipeline(scriptEnabled = false) {
   objections.load();
   const pipeline = new CallPipeline("test-session", "101", objections);
   const events: { type: string; data: unknown }[] = [];
-  for (const ev of ["transcript", "suggestion", "flags", "checklist", "score", "script", "paused"]) {
+  for (const ev of ["transcript", "suggestion", "flags", "checklist", "score", "script", "paused", "fields"]) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     pipeline.bus.on(ev, (data: any) => events.push({ type: ev, data }));
   }
@@ -153,6 +169,158 @@ describe("CallPipeline wiring", () => {
     expect(result!.coverage.total).toBeGreaterThan(0);
     const m = h.pipeline.metrics();
     expect(m.sttReconnects).toBe(0);
+    h.dispose();
+  });
+});
+
+describe("Conversion engine wiring", () => {
+  beforeEach(() => {
+    sttMock.__callbacks.clear();
+  });
+
+  it("fires compliance cards when the agent gives legal conclusions", () => {
+    const h = makePipeline();
+    inject("agent", "Oh yes, you definitely have a case here");
+    const s = h.suggestions();
+    expect(s.some((x) => x.kind === "compliance")).toBe(true);
+    h.dispose();
+  });
+
+  it("does not fire compliance for correct deflections", () => {
+    const h = makePipeline();
+    inject("agent", "the attorney will review whether you have a case");
+    expect(h.suggestions().filter((x) => x.kind === "compliance")).toHaveLength(0);
+    h.dispose();
+  });
+
+  it("never scans caller speech for agent compliance violations", () => {
+    const h = makePipeline();
+    inject("caller", "my friend says I definitely have a case");
+    expect(h.suggestions().filter((x) => x.kind === "compliance")).toHaveLength(0);
+    h.dispose();
+  });
+
+  it("detects the ask when the agent offers a consultation", async () => {
+    const h = makePipeline();
+    inject("agent", "I can schedule your free consultation with the attorney right now");
+    const result = await h.pipeline.finalize();
+    expect(result!.conversion.askEvents.length).toBeGreaterThan(0);
+    expect(result!.conversion.askEvents[0].type).toBe("consult");
+    h.dispose();
+  });
+
+  it("records violations and disclosure in the conversion record", async () => {
+    const h = makePipeline();
+    inject("agent", "this call is being recorded for quality");
+    inject("agent", "we're going to win this case for you");
+    const result = await h.pipeline.finalize();
+    expect(result!.conversion.disclosureGiven).toBe(true);
+    expect(result!.conversion.violations.length).toBeGreaterThan(0);
+    expect(result!.conversion.violations[0].rule).toBe("outcome-promise");
+    h.dispose();
+  });
+
+  it("tracks SMS consent from caller speech as a field", () => {
+    const h = makePipeline();
+    inject("caller", "yes you can text me at this number");
+    const fieldEvents = h.events.filter((e) => e.type === "fields");
+    expect(fieldEvents.length).toBeGreaterThan(0);
+    const last = fieldEvents[fieldEvents.length - 1].data as Record<string, string>;
+    expect(last.consent_to_text).toBe("consent");
+    h.dispose();
+  });
+
+  it("later opt-out overrides earlier consent (TCPA revocation)", () => {
+    const h = makePipeline();
+    inject("caller", "yes you can text me");
+    inject("caller", "actually don't text me, call me instead");
+    const fieldEvents = h.events.filter((e) => e.type === "fields");
+    const last = fieldEvents[fieldEvents.length - 1].data as Record<string, string>;
+    expect(last.consent_to_text).toBe("optout");
+    h.dispose();
+  });
+});
+
+describe("Close engine wiring", () => {
+  beforeEach(() => {
+    sttMock.__callbacks.clear();
+    vi.useFakeTimers();
+    aiMock.extractChecklist.mockResolvedValue(COVERED_INTAKE);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    aiMock.extractChecklist.mockResolvedValue(null);
+  });
+
+  const advance = async (ms: number) => {
+    // step in chunks so interval timers interleave with promise resolution
+    for (let t = 0; t < ms; t += 5_000) await vi.advanceTimersByTimeAsync(5_000);
+  };
+
+  it("extraction pass populates checklist, fields and score", async () => {
+    const h = makePipeline();
+    inject("caller", "I was rear-ended at a red light yesterday");
+    inject("caller", "my neck and back really hurt");
+    await advance(13_000);
+    expect(h.events.some((e) => e.type === "checklist")).toBe(true);
+    expect(h.events.some((e) => e.type === "score")).toBe(true);
+    const checklist = h.events.filter((e) => e.type === "checklist").pop()!.data as { covered: boolean }[];
+    expect(checklist.filter((i) => i.covered).length).toBe(7);
+    h.dispose();
+  });
+
+  it("fires a close card when the caller signals readiness on a covered intake", async () => {
+    const h = makePipeline();
+    inject("caller", "I was rear-ended at a red light yesterday");
+    inject("caller", "yes I want to sign up with you guys");
+    await advance(200_000); // past the 3-minute rapport gate
+    const closeCards = h.suggestions().filter((x) => x.kind === "close");
+    expect(closeCards.length).toBeGreaterThan(0);
+    expect(closeCards[0].escalate).toBe(false);
+    h.dispose();
+  });
+
+  it("never closes before the 3-minute rapport gate", async () => {
+    const h = makePipeline();
+    inject("caller", "yes I want to sign up with you guys");
+    await advance(100_000); // under 3 minutes even with coverage
+    expect(h.suggestions().filter((x) => x.kind === "close")).toHaveLength(0);
+    h.dispose();
+  });
+
+  it("never closes into an alert flag even with a buying signal", async () => {
+    const h = makePipeline();
+    inject("caller", "I'm bleeding heavily, the ambulance is here");
+    inject("caller", "yes I want to sign up with you guys");
+    await advance(200_000);
+    expect(h.suggestions().filter((x) => x.kind === "close")).toHaveLength(0);
+    h.dispose();
+  });
+
+  it("never closes once the agent has made the ask themselves", async () => {
+    const h = makePipeline();
+    inject("agent", "I can schedule your free consultation right now");
+    inject("caller", "yes I want to sign up with you guys");
+    await advance(200_000);
+    expect(h.suggestions().filter((x) => x.kind === "close")).toHaveLength(0);
+    h.dispose();
+  });
+
+  it("prompts the multi-passenger scan once for motor-vehicle intakes", async () => {
+    const h = makePipeline();
+    inject("caller", "I was in a car accident on the 15");
+    await advance(150_000); // past the 2-minute mark
+    const scanCards = h.suggestions().filter((x) => x.objectionId === "passenger-scan");
+    expect(scanCards).toHaveLength(1);
+    h.dispose();
+  });
+
+  it("skips the passenger scan when the agent already asked", async () => {
+    const h = makePipeline();
+    inject("caller", "I was in a car accident on the 15");
+    inject("agent", "was anyone else in the vehicle with you?");
+    await advance(150_000);
+    expect(h.suggestions().filter((x) => x.objectionId === "passenger-scan")).toHaveLength(0);
     h.dispose();
   });
 });

@@ -69,6 +69,7 @@ ALTER TABLE calls ADD COLUMN IF NOT EXISTS languages JSONB;
 ALTER TABLE calls ADD COLUMN IF NOT EXISTS notes JSONB;
 ALTER TABLE calls ADD COLUMN IF NOT EXISTS score JSONB;
 ALTER TABLE calls ADD COLUMN IF NOT EXISTS metrics JSONB;
+ALTER TABLE calls ADD COLUMN IF NOT EXISTS conversion JSONB;
 CREATE INDEX IF NOT EXISTS calls_ext_started ON calls (extension_id, started_at DESC);
 CREATE INDEX IF NOT EXISTS calls_caller ON calls (caller_number);
 CREATE TABLE IF NOT EXISTS plays (
@@ -158,8 +159,8 @@ export class Store {
         (session_id, extension_id, caller_number, started_at, ended_at,
          transcript_segments, suggestions, helpful, unhelpful,
          coverage, coverage_total, summary, transcript, flags,
-         suggestion_events, languages, score, metrics)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+         suggestion_events, languages, score, metrics, conversion)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
        ON CONFLICT (session_id) DO UPDATE SET
          ended_at = EXCLUDED.ended_at,
          transcript_segments = EXCLUDED.transcript_segments,
@@ -174,7 +175,8 @@ export class Store {
          suggestion_events = EXCLUDED.suggestion_events,
          languages = EXCLUDED.languages,
          score = EXCLUDED.score,
-         metrics = EXCLUDED.metrics`,
+         metrics = EXCLUDED.metrics,
+         conversion = EXCLUDED.conversion`,
       [
         rec.sessionId,
         rec.extensionId,
@@ -194,6 +196,7 @@ export class Store {
         languages.length ? JSON.stringify(languages) : null,
         rec.score ? JSON.stringify(rec.score) : null,
         rec.metrics ? JSON.stringify(rec.metrics) : null,
+        rec.conversion ? JSON.stringify(rec.conversion) : null,
       ]
     ).catch((e) => console.error("[store] saveCall:", e.message));
   }

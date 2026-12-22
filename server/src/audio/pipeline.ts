@@ -6,6 +6,8 @@ import { INTAKE_CHECKLIST, ChecklistItem } from "../assist/checklist";
 import { ScriptEngine, ScriptState } from "../assist/script";
 import { computeCaseScore, flagKey, CaseScore } from "../assist/score";
 import { scanFastFlags } from "../assist/fastFlags";
+import { scanAgentCompliance, detectRecordingDisclosure, detectTextConsent, DISCLOSURE_TIMEOUT_MS } from "../assist/compliance";
+import { detectAsk, detectBuyingSignal, evaluateClose, shouldPromptPassengers, AskEvent, CloseContext } from "../assist/closeEngine";
 import { config } from "../config";
 
 /**
@@ -46,6 +48,10 @@ const DEAD_AIR_POLL_MS = 1_000;
 // ~endpointing+LLM sooner, so the agent sees it as the caller finishes.
 const SPEC_STABLE_MS = 450;
 const SPEC_MIN_CHARS = 18;
+
+// Agent asking about other vehicle occupants — bilingual, high precision.
+const PASSENGER_ASK_RE =
+  /\b(anyone else (in|with)|someone else (in|with)|other (passengers|people|occupants)|were they (hurt|injured)|was anyone else)\b|\b(alguien m[aá]s|otras personas|otros pasajeros|estaban heridos|alguien te acompa\u00f1aba)\b/i;
 
 function normalize(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9áéíóúñü\s]/gi, " ").replace(/\s+/g, " ").trim();
@@ -95,6 +101,17 @@ export class CallPipeline {
     extractionMs: [] as number[],       // checklist extraction pass durations
     triggerToCardMs: [] as number[],    // detection trigger -> suggestion emitted
   };
+  // --- Conversion engine state (close detection, compliance, consent) ---
+  private askEvents: (AskEvent & { at: number })[] = [];
+  private buyingSignals = 0;
+  private closePromptedAt?: number;
+  private closePromptCount = 0;
+  private passengerPrompted = false;
+  private passengerAskedDetected = false;
+  private violations: { rule: string; detail: string; at: number }[] = [];
+  private seenViolations = new Set<string>();
+  private disclosureGiven = false;
+  private disclosureNudged = false;
 
   constructor(
     readonly telephonySessionId: string,
@@ -138,6 +155,13 @@ export class CallPipeline {
       if (this.history.length > MAX_HISTORY) this.history.shift();
       this.fullTranscript.push(entry);
       this.finalCount++;
+
+      // Per-final conversion/compliance scanning — runs regardless of which
+      // detection path the utterance later takes (spec, playbook, AI).
+      if (!this.paused) {
+        if (r.speaker === "agent") this.onAgentFinal(r.text);
+        else this.scanCallerSignals(r.text);
+      }
     }
     if (r.speaker !== "caller" || this.paused) return;
 
@@ -320,6 +344,161 @@ export class CallPipeline {
   }
 
   /**
+   * AGENT final processing — the conversion + compliance sensorium.
+   * Runs on every agent utterance, cheap deterministic scans only.
+   */
+  private onAgentFinal(text: string): void {
+    // 1. Compliance guardrails: legal advice, fee quoting, outcome promises,
+    //    representation claims, case values, SOL answers. Instant corrective
+    //    nudge + recorded for post-call QA gates. Deduped per rule+text so a
+    //    flagged phrase doesn't re-nag every pass.
+    for (const v of scanAgentCompliance(text)) {
+      const key = `${v.rule}:${normalize(v.matchedText).slice(0, 48)}`;
+      if (this.seenViolations.has(key)) continue;
+      this.seenViolations.add(key);
+      this.violations.push({ rule: v.rule, detail: v.detail, at: Date.now() });
+      this.suggestionCount++;
+      this.bus.emit("suggestion", {
+        kind: "compliance",
+        objectionId: `compliance-${v.rule}-${this.violations.length}`,
+        title: v.detail,
+        language: "en",
+        response: v.nudge,
+        followUp: "",
+        escalate: v.severity === "violation",
+        matchedText: v.matchedText,
+      } satisfies Suggestion);
+    }
+
+    // 2. "The ask" detection — the single biggest conversion signal there is.
+    const ask = detectAsk(text);
+    if (ask) this.askEvents.push({ ...ask, at: Date.now() });
+
+    // 3. Recording/AI disclosure — tracked for QA gates regardless of whether
+    //    the live reminder is enabled.
+    if (!this.disclosureGiven && detectRecordingDisclosure([text])) {
+      this.disclosureGiven = true;
+    }
+
+    // 4. Passenger-question detection — once asked, no prompt needed.
+    if (!this.passengerAskedDetected && PASSENGER_ASK_RE.test(text)) {
+      this.passengerAskedDetected = true;
+    }
+  }
+
+  /** Caller-final signal scanning: buying readiness + SMS consent (TCPA). */
+  private scanCallerSignals(text: string): void {
+    if (detectBuyingSignal(text)) {
+      this.buyingSignals++;
+    }
+    // Latest signal wins — a later opt-out MUST override an earlier consent
+    // (TCPA revocation semantics), and vice versa if they re-consent.
+    const consent = detectTextConsent(text);
+    if (consent && consent !== this.liveFields.consent_to_text) {
+      this.liveFields = { ...this.liveFields, consent_to_text: consent };
+      this.bus.emit("fields", this.liveFields);
+    }
+  }
+
+  /**
+   * Close + multi-passenger evaluation — pure logic over live state, runs on
+   * the 1s watchdog tick. Never nag: the engine caps prompts per call and
+   * enforces cooldowns internally.
+   */
+  private evaluateCloseState(): void {
+    if (this.finalized || this.paused) return;
+    const now = Date.now();
+    const elapsedMs = now - this.startedAt;
+
+    const ctx: CloseContext = {
+      coveredCount: this.lastChecklistItems.filter((i) => i.covered).length,
+      totalFields: this.lastChecklistItems.length || INTAKE_CHECKLIST.length,
+      scoreValue: this.lastScore?.value ?? 0,
+      scoreTier: this.lastScore?.tier ?? "low",
+      hasAlertFlags: this.emittedFlags.some((f) => f.severity === "alert"),
+      elapsedMs,
+      askEvents: this.askEvents,
+      buyingSignals: this.buyingSignals,
+      closePromptedAt: this.closePromptedAt,
+      closePromptCount: this.closePromptCount,
+      nowMs: now,
+    };
+    const prompt = evaluateClose(ctx);
+    if (prompt) {
+      this.closePromptedAt = now;
+      this.closePromptCount++;
+      this.suggestionCount++;
+      console.log(`[close] ext=${this.extensionId}: ${prompt.reason}`);
+      this.bus.emit("suggestion", {
+        kind: "close",
+        objectionId: `close-${this.closePromptCount}`,
+        title: prompt.cardTitle,
+        language: "en",
+        response: prompt.cardBody,
+        followUp: prompt.followUp,
+        escalate: false, // a close is a positive moment — never render as alarm
+        matchedText: "",
+      } satisfies Suggestion);
+      return; // one conversion card per tick is plenty
+    }
+
+    // Multi-passenger capture: 18–25% of MVA intakes hide additional injured
+    // occupants. Once per call, MVA-only, after rapport, never when covered.
+    if (!this.passengerPrompted) {
+      const incidentText =
+        this.liveFields.incident_type ?? this.lastCovered.incident_type ?? "";
+      const passengerAsked =
+        this.passengerAskedDetected || Boolean(this.liveFields.other_occupants);
+      if (
+        shouldPromptPassengers({
+          incidentTypeText: incidentText,
+          passengerAsked,
+          elapsedMs,
+          alreadyPrompted: this.passengerPrompted,
+        })
+      ) {
+        this.passengerPrompted = true;
+        this.suggestionCount++;
+        this.bus.emit("suggestion", {
+          kind: "nudge",
+          objectionId: "passenger-scan",
+          title: "Ask about other occupants",
+          language: "en",
+          response:
+            "Was anyone else in the vehicle with you? Were they hurt? Every injured occupant may have their own case — offer to help them too.",
+          followUp: "Would they like to hear their options?",
+          escalate: false,
+          matchedText: "",
+        } satisfies Suggestion);
+      }
+    }
+
+    // Recording-disclosure reminder — off by default: many firms already play
+    // automated disclosure in the IVR before the agent picks up. Data is
+    // always recorded for QA; the live nudge is a firm-policy decision
+    // (DISCLOSURE_NUDGE=1).
+    if (
+      config.disclosureNudge &&
+      !this.disclosureGiven &&
+      !this.disclosureNudged &&
+      elapsedMs >= DISCLOSURE_TIMEOUT_MS
+    ) {
+      this.disclosureNudged = true;
+      this.bus.emit("suggestion", {
+        kind: "compliance",
+        objectionId: "disclosure-missing",
+        title: "Recording disclosure not yet detected",
+        language: "en",
+        response:
+          "If your opening includes it, mention that this call is recorded — required for callers in all-party-consent states.",
+        followUp: "",
+        escalate: false,
+        matchedText: "",
+      } satisfies Suggestion);
+    }
+  }
+
+  /**
    * Silence watchdog: no transcript activity on either channel for
    * DEAD_AIR_MS -> one nudge per lull (re-arms when speech resumes).
    */
@@ -342,6 +521,7 @@ export class CallPipeline {
 
   private checkDeadAir(): void {
     this.refreshScript(); // autoAfter steps tick here even with no new speech
+    this.evaluateCloseState(); // conversion engine ticks on the same watchdog
     if (this.paused || this.finalized || this.deadAirFired) return;
     if (Date.now() - this.lastActivityAt < DEAD_AIR_MS) return;
     this.deadAirFired = true;
@@ -475,6 +655,13 @@ export class CallPipeline {
     flags: CallFlag[];
     missingFields: string[];
     score?: CaseScore;
+    conversion: {
+      askEvents: { type: string; at: number }[];
+      closePrompts: number;
+      buyingSignals: number;
+      violations: { rule: string; detail: string; at: number }[];
+      disclosureGiven: boolean;
+    };
   } | null> {
     if (this.finalized) return null;
     this.finalized = true;
@@ -504,6 +691,13 @@ export class CallPipeline {
       flags: this.emittedFlags,
       missingFields,
       score: this.lastScore,
+      conversion: {
+        askEvents: this.askEvents.map((a) => ({ type: a.type, at: a.at })),
+        closePrompts: this.closePromptCount,
+        buyingSignals: this.buyingSignals,
+        violations: this.violations,
+        disclosureGiven: this.disclosureGiven,
+      },
     };
   }
 

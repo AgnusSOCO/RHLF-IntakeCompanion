@@ -21,6 +21,14 @@ export interface CallRecord {
   suggestionEvents?: { kind: string; title: string; escalate?: boolean; at: number }[];
   /** Last computed live case score (0-100 + tier). */
   score?: { value: number; tier: string };
+  /** Conversion + compliance signals: asks, close prompts, violations, disclosure. */
+  conversion?: {
+    askEvents: { type: string; at: number }[];
+    closePrompts: number;
+    buyingSignals: number;
+    violations: { rule: string; detail: string; at: number }[];
+    disclosureGiven: boolean;
+  };
   /** Pipeline latency stats + STT health for the call. */
   metrics?: {
     llmMs: { p50: number; p90: number; n: number };

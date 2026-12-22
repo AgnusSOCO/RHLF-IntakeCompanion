@@ -1,4 +1,5 @@
 {
+  "_comment": "Firm-approved assist playbook for Richard Harris Law Firm intake. Objections = caller hesitations; FAQs = caller questions. Detection is case-insensitive substring matching against the live transcript (EN+ES). responses/answers must be plain, warm, verbatim-speakable, max 3 sentences. followUp is one question that advances intake toward booking or signing. NEVER include fee percentages, dollar amounts, legal conclusions, or outcome promises. escalate=true only for genuine escalation situations (emergencies, complaints, criminal/immigration sensitivity).",
   "objections": [
     {
       "id": "cost",
@@ -7,55 +8,63 @@
         "how much does it cost",
         "can't afford",
         "cannot afford",
+        "how much do you charge",
         "cuánto cuesta",
+        "cuánto cobran",
         "no puedo pagar",
-        "no tengo dinero"
+        "muy caro"
       ],
       "responses": {
-        "en": "There's no upfront cost to speak with us, and if we take your case you don't pay anything unless we recover money for you.",
-        "es": "No hay ningún costo por hablar con nosotros, y si tomamos su caso, usted no paga nada a menos que recuperemos dinero para usted."
+        "en": "I completely understand — cost is the first thing everyone asks about. It is called a contingency arrangement, but in plain terms: the consultation is free, and if we take your case you pay nothing up front and nothing out of pocket — the firm only gets paid if money is recovered for you. That means there is zero financial risk in finding out where you stand.",
+        "es": "Lo entiendo perfectamente — el costo es lo primero que todos preguntan. Se llama un arreglo de contingencia, pero en palabras sencillas: la consulta es gratis, y si tomamos su caso usted no paga nada por adelantado ni de su bolsillo — la firma solo cobra si se recupera dinero para usted. O sea que no hay ningún riesgo económico en conocer sus opciones."
       },
       "followUp": {
-        "en": "Would you like me to explain how the consultation works?",
-        "es": "¿Le gustaría que le explique cómo funciona la consulta?"
+        "en": "Would it help if we set up your free consultation right now, so you at least know where you stand?",
+        "es": "¿Le ayudaría si le agendo su consulta gratis ahora mismo, para que al menos conozca cuáles son sus opciones?"
       }
     },
     {
       "id": "think",
       "title": "Wants time to think",
       "patterns": [
-        "need to think about it",
+        "think about it",
         "think it over",
-        "pensarlo",
-        "necesito pensar",
-        "call you back"
+        "call you back",
+        "sleep on it",
+        "lo voy a pensar",
+        "necesito pensarlo",
+        "déjeme pensarlo",
+        "le hablo después"
       ],
       "responses": {
-        "en": "Of course — take whatever time you need. If it helps, I can schedule a specific time for us to follow up so you don't have to call back.",
-        "es": "Por supuesto — tómese el tiempo que necesite. Si le ayuda, puedo programar una hora específica para darle seguimiento."
+        "en": "Of course — it is an important decision and I am not going to rush you. Here is what I would suggest: let me hold a free consultation time for you now while we keep talking — it costs nothing and you can always change it. That way you keep full control and the spot is yours either way.",
+        "es": "Por supuesto — es una decisión importante y no le voy a presionar. Le sugiero esto: déjeme apartarle un horario para su consulta gratis mientras seguimos hablando — no cuesta nada y siempre lo puede cambiar. Así usted mantiene el control y el horario es suyo de cualquier manera."
       },
       "followUp": {
-        "en": "What day and time work best for a quick follow-up?",
-        "es": "¿Qué día y hora le convienen para una llamada de seguimiento?"
+        "en": "Just so I can help — what is the main thing you would want to think over: the cost, the process, or something else?",
+        "es": "Para poder ayudarle — ¿qué es lo principal que quisiera pensar: el costo, el proceso, o algo más?"
       }
     },
     {
       "id": "family",
-      "title": "Wants to consult family",
+      "title": "Wants to consult family / spouse",
       "patterns": [
         "talk to my husband",
         "talk to my wife",
+        "talk to my family",
         "ask my family",
-        "hablar con mi familia",
-        "consultar con"
+        "hablar con mi esposo",
+        "hablar con mi esposa",
+        "hablar con mi marido",
+        "consultar con mi"
       ],
       "responses": {
-        "en": "That makes sense — this is an important decision. While you're here, can I get a few basics so your file is ready if you decide to move forward?",
-        "es": "Lo entiendo — es una decisión importante. Mientras estamos aquí, ¿puedo obtener algunos datos básicos para tener su archivo listo?"
+        "en": "That makes complete sense — decisions like this are family decisions, and talking it over is the smart thing to do. Here is an idea: if your spouse or family member is available, I am happy to include them on this call or answer their questions too. Or we can schedule the free consultation at a time when you can both be present, so everyone hears the same information.",
+        "es": "Me parece perfecto — estas decisiones se toman en familia, y platicarlo es lo más inteligente. Le propongo algo: si su esposo, esposa o familiar está disponible, con mucho gusto le incluyo en esta llamada o respondo sus preguntas también. O podemos agendar la consulta gratis a una hora en que ambos puedan estar presentes, para que todos escuchen la misma información."
       },
       "followUp": {
-        "en": "Could I get your name and the best number to reach you?",
-        "es": "¿Me podría dar su nombre y el mejor número para contactarle?"
+        "en": "Is there a time when you and your family are usually together, so I can set that up?",
+        "es": "¿Hay alguna hora en que usted y su familia estén juntos, para agendarla así?"
       }
     },
     {
@@ -64,16 +73,129 @@
       "patterns": [
         "already have a lawyer",
         "already have an attorney",
+        "i have a lawyer",
         "ya tengo abogado",
-        "ya tengo un abogado"
+        "ya tengo un abogado",
+        "tengo abogado",
+        "ya tengo licenciado",
+        "ya estoy con otro abogado"
       ],
       "responses": {
-        "en": "Understood. Just so I note it correctly — have you already signed a retainer with them, or are you still deciding?",
-        "es": "Entendido. Solo para anotarlo correctamente — ¿ya firmó un contrato con ellos, o todavía está decidiendo?"
+        "en": "Thank you for telling me — that matters for how we handle your call. If you have not signed paperwork yet, a second opinion costs nothing and there is no obligation at all. And if you have already signed, that is fine too — I will simply note it and will not ask you to repeat the whole story here.",
+        "es": "Gracias por decírmelo — es importante para saber cómo manejar su llamada. Si aún no ha firmado ningún contrato, una segunda opinión no cuesta nada y no tiene ningún compromiso. Y si ya firmó, no hay problema — simplemente lo voy a anotar y no le voy a pedir que repita toda la historia aquí."
       },
       "followUp": {
-        "en": "Would you like a second opinion on your case at no cost?",
-        "es": "¿Le gustaría una segunda opinión sobre su caso sin costo?"
+        "en": "Have you actually signed a retainer with them, or are you still deciding?",
+        "es": "¿Ya firmó un contrato con ellos, o todavía está decidiendo?"
+      }
+    },
+    {
+      "id": "no-sue",
+      "title": "Doesn't want to sue anyone",
+      "patterns": [
+        "don't want to sue",
+        "do not want to sue",
+        "not looking to sue",
+        "don't want to take anyone to court",
+        "no quiero demandar",
+        "no quiero pleito",
+        "no quiero ir a la corte",
+        "no soy de demandar"
+      ],
+      "responses": {
+        "en": "I hear that a lot, and I completely understand — most of our clients felt exactly the same way. Here is what surprises people: the vast majority of these cases resolve through insurance without any lawsuit ever being filed, and it is the insurance company, not the person, that pays. It is not personal — it is simply how the process works.",
+        "es": "Lo escucho mucho, y lo entiendo perfectamente — la mayoría de nuestros clientes sentían exactamente lo mismo. Le platico lo que sorprende a la gente: la gran mayoría de estos casos se resuelven por medio del seguro sin que jamás se demande a nadie, y es la aseguradora, no la persona, la que paga. No es nada personal — es simplemente cómo funciona el proceso."
+      },
+      "followUp": {
+        "en": "Would you be open to at least hearing what the attorney says your options are, with no obligation?",
+        "es": "¿Le gustaría al menos escuchar cuáles son sus opciones según el abogado, sin ningún compromiso?"
+      }
+    },
+    {
+      "id": "handle-myself",
+      "title": "Will handle it directly with insurance",
+      "patterns": [
+        "deal with the insurance myself",
+        "handle it myself",
+        "handle this on my own",
+        "don't need a lawyer",
+        "arreglarlo por mi cuenta",
+        "arreglar por mi cuenta",
+        "yo me encargo",
+        "no necesito abogado"
+      ],
+      "responses": {
+        "en": "You absolutely can, and some people do — I just want you to know one thing before you decide. The adjuster's job is to close claims for as little as possible — they are not bad people, it is simply how their role is built, which puts their interests opposite yours. And anything you say in a recorded statement can be used to reduce your claim later, which is why most people prefer having an attorney do that talking for them.",
+        "es": "Claro que puede, y algunas personas lo hacen — solo quiero que sepa algo antes de decidir. El trabajo del ajustador es cerrar reclamos pagando lo menos posible — no son malas personas, es simplemente cómo está diseñado su trabajo: ellos cuidan los intereses de la aseguradora, no los suyos. Y cualquier cosa que usted diga en una declaración grabada puede usarse para reducir su reclamo después — por eso la mayoría prefiere que un abogado hable por ellos."
+      },
+      "followUp": {
+        "en": "Has the insurance company already asked you for a recorded statement?",
+        "es": "¿La aseguradora ya le pidió una declaración grabada?"
+      }
+    },
+    {
+      "id": "insurer-offer",
+      "title": "Insurance already offered money",
+      "patterns": [
+        "already offered me",
+        "offered me money",
+        "they made me an offer",
+        "the insurance offered",
+        "they want to settle",
+        "ya me ofrecieron",
+        "me ofrecieron dinero",
+        "me ofrecieron un cheque"
+      ],
+      "responses": {
+        "en": "I am glad you told me that — it is important information for the attorney. What I can share is that first offers are calculated by the insurance company with its own interests in mind, usually before anyone knows the full picture of your injuries and treatment. Before you accept or sign anything, it costs nothing to have an attorney review whether it actually covers everything you have been through.",
+        "es": "Me da gusto que me lo diga — es información importante para el abogado. Lo que sí le puedo compartir es que las primeras ofertas las calcula la aseguradora pensando en sus propios intereses, normalmente antes de que nadie conozca bien sus lesiones y su tratamiento. Antes de aceptar o firmar algo, no cuesta nada que un abogado revise si realmente cubre todo lo que usted ha pasado."
+      },
+      "followUp": {
+        "en": "Do you know roughly how much they offered, and did they ask you to sign anything?",
+        "es": "¿Sabe más o menos cuánto le ofrecieron, y le pidieron firmar algo?"
+      }
+    },
+    {
+      "id": "not-sure-case",
+      "title": "Unsure they have a case",
+      "patterns": [
+        "don't know if i have a case",
+        "not sure if i have a case",
+        "do i even have a case",
+        "no sé si tengo caso",
+        "no se si tengo caso",
+        "no se si tengo un caso",
+        "será que tengo caso"
+      ],
+      "responses": {
+        "en": "That is exactly what the free consultation is for — you are not supposed to know before you call. The attorney looks at what happened, who was at fault, and the injuries, and tells you honestly whether it is worth pursuing. All it takes to find out is a few minutes answering my questions.",
+        "es": "Para eso es precisamente la consulta gratis — usted no tiene por qué saberlo antes de llamar. El abogado revisa qué pasó, quién tuvo la culpa y las lesiones, y le dice con honestidad si vale la pena seguir adelante. Lo único que toma averiguarlo son unos minutos respondiendo mis preguntas."
+      },
+      "followUp": {
+        "en": "Can you tell me briefly what happened?",
+        "es": "¿Me puede contar brevemente qué pasó?"
+      }
+    },
+    {
+      "id": "minor-injury",
+      "title": "Doubts injury is serious enough",
+      "patterns": [
+        "not that hurt",
+        "not badly hurt",
+        "not that serious",
+        "just sore",
+        "no fue tan grave",
+        "no es para tanto",
+        "estoy adolorido",
+        "estoy adolorida"
+      ],
+      "responses": {
+        "en": "I understand — and I genuinely hope you are right that it is minor. Here is what we have seen many times: pain from an accident often gets worse over the following days, especially in the neck and back, and some injuries only show up later on imaging. Getting checked by a doctor protects your health first — and whether it is a case is a decision for the attorney and your doctors, not something you have to figure out on your own.",
+        "es": "Lo entiendo — y de verdad ojalá tenga razón que no es grave. Le platico lo que hemos visto muchas veces: el dolor de un accidente muchas veces empeora en los días siguientes, especialmente en el cuello y la espalda, y algunas lesiones solo aparecen después en los estudios. Hacerse revisar por un doctor es proteger primero su salud — y si es un caso o no, es una decisión del abogado y los doctores, no algo que usted tenga que averiguar por su cuenta."
+      },
+      "followUp": {
+        "en": "Have you been seen by a doctor since it happened, even just to get checked out?",
+        "es": "¿Le ha revisado un doctor desde que pasó, aunque sea solo para asegurarse de que está bien?"
       }
     },
     {
@@ -83,37 +205,44 @@
         "can't do this right now",
         "too much right now",
         "overwhelmed",
+        "i can't handle this",
         "no puedo ahora",
         "estoy abrumado",
-        "estoy abrumada"
+        "estoy abrumada",
+        "es demasiado para mí"
       ],
       "responses": {
-        "en": "I hear you, and I'm sorry you're dealing with this. There's no pressure — we can take this one small step at a time.",
-        "es": "Le escucho, y lamento que esté pasando por esto. No hay presión — podemos avanzar paso a paso."
+        "en": "I hear you, and I am sorry you are dealing with all of this. There is no pressure here — we can take this one small step at a time, and if you need a moment, that is completely fine. You have already done the hardest part by calling.",
+        "es": "Le escucho, y lamento mucho que esté pasando por todo esto. Aquí no hay presión — podemos avanzar paso a paso, y si necesita un momento, no hay ningún problema. Usted ya hizo la parte más difícil al llamar."
       },
       "followUp": {
-        "en": "Would it be easier if I asked just a few short questions?",
-        "es": "¿Sería más fácil si le hago solo unas preguntas cortas?"
+        "en": "Would it be easier if I asked just a few short questions, one at a time?",
+        "es": "¿Sería más fácil si le hago solo unas preguntas cortas, una a la vez?"
       },
       "escalate": true
     },
     {
-      "id": "not-sure-case",
-      "title": "Unsure they have a case",
+      "id": "immigration-status",
+      "title": "Fear about immigration status",
       "patterns": [
-        "don't know if i have a case",
-        "not sure if i have a case",
-        "no sé si tengo caso",
-        "no se si tengo un caso"
+        "i'm undocumented",
+        "i am undocumented",
+        "don't have papers",
+        "no tengo papeles",
+        "soy indocumentado",
+        "soy indocumentada",
+        "no tengo estatus",
+        "mi situación migratoria"
       ],
       "responses": {
-        "en": "That's exactly what the free consultation is for — a quick conversation can tell us whether it's worth pursuing.",
-        "es": "Para eso es precisamente la consulta gratuita — una conversación breve puede decirnos si vale la pena seguir adelante."
+        "en": "Thank you for trusting me with that — I know it is not easy to say out loud. Everything you tell us is confidential, and your immigration status is not something we ask about or share — the attorney can explain privately how the law applies to your situation. Please do not let that fear stop you from at least hearing your options for free.",
+        "es": "Gracias por confiarme eso — sé que no es fácil decirlo en voz alta. Todo lo que usted nos cuenta es confidencial, y su estatus migratorio no es algo que nosotros pidamos ni compartamos — el abogado le puede explicar en privado cómo la ley aplica a su situación. Por favor, no deje que ese miedo le impida al menos escuchar sus opciones gratis."
       },
       "followUp": {
-        "en": "Can you tell me briefly what happened?",
-        "es": "¿Me puede contar brevemente qué pasó?"
-      }
+        "en": "Can I get just your first name and a number where we can reach you discreetly?",
+        "es": "¿Me puede dar solo su nombre y un número donde podamos contactarle con discreción?"
+      },
+      "escalate": true
     }
   ],
   "faqs": [
@@ -124,12 +253,18 @@
         "how much is my case worth",
         "how much could i get",
         "how much money",
+        "what is my case worth",
         "cuánto vale mi caso",
-        "cuánto puedo recibir"
+        "cuánto puedo recibir",
+        "cuánto me tocaría"
       ],
       "answers": {
-        "en": "Every case is different — it depends on the injuries, medical treatment, and who's at fault. That's exactly what an attorney reviews in the free consultation.",
-        "es": "Cada caso es diferente — depende de las lesiones, el tratamiento médico y quién tuvo la culpa. Eso es exactamente lo que un abogado revisa en la consulta gratuita."
+        "en": "Every case is different — it depends on the injuries, the medical treatment, the time you miss from work, and who was at fault. Anyone who quotes you a number on a first call is guessing, and I do not want to guess with you. That is exactly what the attorney reviews carefully in the free consultation.",
+        "es": "Cada caso es diferente — depende de las lesiones, el tratamiento médico, el tiempo que falte al trabajo y quién tuvo la culpa. Cualquiera que le dé un número en una primera llamada está adivinando, y yo no quiero adivinar con usted. Eso es exactamente lo que el abogado revisa con cuidado en la consulta gratis."
+      },
+      "followUp": {
+        "en": "Can you tell me what injuries you are dealing with, so the attorney has the full picture?",
+        "es": "¿Me puede decir qué lesiones tiene, para que el abogado tenga el panorama completo?"
       }
     },
     {
@@ -138,12 +273,18 @@
       "patterns": [
         "how long will it take",
         "how long does a case take",
+        "how long will my case take",
         "cuánto tiempo toma",
-        "cuánto tiempo dura"
+        "cuánto tiempo dura",
+        "cuánto tiempo se tarda"
       ],
       "answers": {
-        "en": "It varies — some cases resolve in months, more complex ones take longer. Once an attorney reviews your situation they can give you a better estimate.",
-        "es": "Varía — algunos casos se resuelven en meses, los más complejos toman más tiempo. Una vez que un abogado revise su situación podrá darle un mejor estimado."
+        "en": "It honestly varies — some cases resolve in a matter of months, and more complex ones take longer. A lot depends on your medical treatment, because no one should close a case before knowing how you recover. Once an attorney reviews your situation, they can give you a much better idea of the timeline.",
+        "es": "La verdad es que varía — algunos casos se resuelven en cuestión de meses, y los más complejos toman más tiempo. Mucho depende de su tratamiento médico, porque nadie debería cerrar un caso antes de saber cómo se recupera usted. Una vez que un abogado revise su situación, le podrá dar una idea mucho mejor del tiempo."
+      },
+      "followUp": {
+        "en": "When did the incident happen?",
+        "es": "¿Cuándo ocurrió el incidente?"
       }
     },
     {
@@ -154,11 +295,17 @@
         "medical bills",
         "hospital bill",
         "facturas médicas",
-        "cuentas del hospital"
+        "cuentas del hospital",
+        "gastos médicos",
+        "quién paga el hospital"
       ],
       "answers": {
-        "en": "Don't delay treatment because of cost — there are several ways bills can be handled in an injury claim, and the attorney will walk you through the options.",
-        "es": "No retrase su tratamiento por el costo — hay varias formas de manejar las cuentas médicas en un reclamo por lesiones, y el abogado le explicará las opciones."
+        "en": "Please do not delay treatment because of cost — your health comes first. There are several ways medical bills can be handled in an injury claim, and many providers will treat you while a case is pending. The attorney will walk you through exactly which options fit your situation.",
+        "es": "Por favor no retrase su tratamiento por el costo — su salud es lo primero. Hay varias formas de manejar las cuentas médicas en un reclamo por lesiones, y muchos doctores le pueden atender mientras el caso está en proceso. El abogado le explicará exactamente cuáles opciones aplican a su situación."
+      },
+      "followUp": {
+        "en": "Are you treating right now, or have you been putting off care because of the cost?",
+        "es": "¿Está recibiendo tratamiento ahorita, o ha estado posponiendo la atención por el costo?"
       }
     },
     {
@@ -167,12 +314,19 @@
       "patterns": [
         "do i need a police report",
         "police report",
+        "no police report",
         "reporte de policía",
-        "informe policial"
+        "informe policial",
+        "no hay reporte",
+        "no hubo reporte"
       ],
       "answers": {
-        "en": "A report helps, but it's not required to talk to us — we can help you get it. Just tell me what you have.",
-        "es": "Un reporte ayuda, pero no es necesario para hablar con nosotros — podemos ayudarle a obtenerlo. Solo dígame qué documentos tiene."
+        "en": "A report helps, but it is not required to talk to us — plenty of strong cases start without one. If there is a report, we can help you get a copy, and if there is not, the attorney can tell you what that means for your situation. Just tell me honestly what you have and we will work from there.",
+        "es": "Un reporte ayuda, pero no es necesario para hablar con nosotros — muchos casos buenos empiezan sin uno. Si hay un reporte, le podemos ayudar a obtener una copia, y si no lo hay, el abogado le puede explicar qué significa eso para su situación. Solo dígame con honestidad qué tiene y partimos de ahí."
+      },
+      "followUp": {
+        "en": "Do you remember whether the police came to the scene?",
+        "es": "¿Recuerda si la policía llegó al lugar?"
       }
     },
     {
@@ -184,11 +338,16 @@
         "it was partly my fault",
         "i think it was my fault",
         "fue mi culpa",
-        "en parte fue mi culpa"
+        "en parte fue mi culpa",
+        "yo tuve la culpa"
       ],
       "answers": {
-        "en": "Even if you think you were partly at fault, you may still have a case — that's a legal question best answered by the attorney. Don't assume you can't recover.",
-        "es": "Aunque crea que tuvo parte de la culpa, es posible que aún tenga un caso — esa es una pregunta legal que mejor responde el abogado. No asuma que no puede recuperar."
+        "en": "Do not count yourself out — fault is rarely as simple as it feels in the moment. Fault is a legal question that depends on evidence most people do not even know exists, and that evaluation is exactly what the attorney does in the free consultation. Just tell me honestly how it happened and let the attorney do the analyzing.",
+        "es": "No se descarte usted mismo — la culpa casi nunca es tan simple como se siente en el momento. La culpa es una pregunta legal que depende de evidencia que la mayoría ni sabe que existe, y esa evaluación es exactamente lo que el abogado hace en la consulta gratis. Solo cuénteme con honestidad cómo pasó y deje el análisis al abogado."
+      },
+      "followUp": {
+        "en": "Can you walk me through how it happened, in your own words?",
+        "es": "¿Me puede contar cómo pasó, con sus propias palabras?"
       }
     },
     {
@@ -197,12 +356,149 @@
       "patterns": [
         "what happens next",
         "what happens after",
+        "what is the next step",
         "qué pasa después",
-        "qué sigue"
+        "qué sigue",
+        "cuál es el siguiente paso"
       ],
       "answers": {
-        "en": "I'll gather some basic information, then an attorney reviews your case. If it looks like something we can help with, we'll explain the next steps — no obligation.",
-        "es": "Voy a recopilar información básica y luego un abogado revisará su caso. Si parece algo en lo que podamos ayudar, le explicaremos los siguientes pasos — sin compromiso."
+        "en": "I gather the basic information about what happened, and everything goes directly to an attorney for review. If it looks like something we can help with, we explain the next steps clearly — with no obligation and no cost to you. You will know exactly where things stand before you hang up.",
+        "es": "Yo recopilo la información básica de lo que pasó, y todo va directamente a un abogado para su revisión. Si parece algo en lo que podemos ayudar, le explicamos los siguientes pasos con claridad — sin compromiso y sin costo para usted. Usted va a saber exactamente en qué está parado antes de colgar."
+      },
+      "followUp": {
+        "en": "Shall we get started with a few quick questions?",
+        "es": "¿Empezamos con unas preguntas rápidas?"
+      }
+    },
+    {
+      "id": "are-you-a-lawyer",
+      "title": "Are you a lawyer?",
+      "patterns": [
+        "are you a lawyer",
+        "are you an attorney",
+        "am i talking to a lawyer",
+        "am i speaking with an attorney",
+        "es usted abogado",
+        "es usted licenciado",
+        "hablo con un abogado",
+        "estoy hablando con el abogado"
+      ],
+      "answers": {
+        "en": "I am not an attorney — I am an intake specialist on the legal team, and everything you tell me goes directly to the attorneys. My job is to gather the details the attorney needs so your consultation is actually useful. Any legal question or question about your rights, the attorney answers personally in your free consultation — that way you get accurate answers instead of guesses.",
+        "es": "No soy abogado — soy especialista de admisión en el equipo legal, y todo lo que usted me cuente va directamente a los abogados. Mi trabajo es recopilar los detalles que el abogado necesita para que su consulta realmente le sirva. Cualquier pregunta legal o sobre sus derechos se la responde el abogado personalmente en su consulta gratis — así usted recibe respuestas correctas y no suposiciones."
+      },
+      "followUp": {
+        "en": "What questions would you like the attorney to answer for you?",
+        "es": "¿Qué preguntas le gustaría que el abogado le responda?"
+      }
+    },
+    {
+      "id": "talk-to-insurance",
+      "title": "Should I talk to the insurance company?",
+      "patterns": [
+        "should i talk to the insurance",
+        "should i call the insurance",
+        "should i give a statement",
+        "the adjuster keeps calling",
+        "insurance company keeps calling",
+        "debo hablar con el seguro",
+        "el ajustador me está llamando",
+        "me sigue llamando el seguro"
+      ],
+      "answers": {
+        "en": "Here is what our attorneys tell every caller: do not give any recorded statement before your free consultation, because those recordings can be used to minimize your claim later. It is completely fine to tell them you are seeking legal advice and that your attorney will contact them. You do not owe them small talk, and being polite but brief protects you.",
+        "es": "Le digo lo que nuestros abogados le dicen a cada persona que llama: no dé ninguna declaración grabada antes de su consulta gratis, porque esas grabaciones pueden usarse para reducir su reclamo después. Es completamente válido decirles que está buscando asesoría legal y que su abogado se comunicará con ellos. Usted no les debe conversación, y ser cortés pero breve le protege."
+      },
+      "followUp": {
+        "en": "Have they already asked you for a recorded statement, or have you given one?",
+        "es": "¿Ya le pidieron una declaración grabada, o ya dio alguna?"
+      }
+    },
+    {
+      "id": "consultation-expect",
+      "title": "What happens at the consultation?",
+      "patterns": [
+        "what happens at the consultation",
+        "what is the consultation like",
+        "how does the consultation work",
+        "what do i need to bring",
+        "cómo es la consulta",
+        "qué pasa en la consulta",
+        "qué necesito para la consulta",
+        "en qué consiste la consulta"
+      ],
+      "answers": {
+        "en": "It is a relaxed conversation, usually fifteen to thirty minutes — in person, by phone, or by video, whichever is easiest for you. The attorney listens to what happened, reviews anything you have, and explains your options honestly. Bring whatever you have — photos, papers, a report — but do not worry if you have nothing yet, because most people do not.",
+        "es": "Es una conversación tranquila, normalmente de quince a treinta minutos — en persona, por teléfono o por video, lo que le sea más fácil. El abogado escucha lo que pasó, revisa lo que usted tenga y le explica sus opciones con honestidad. Traiga lo que tenga — fotos, papeles, el reporte — pero no se preocupe si aún no tiene nada, porque la mayoría no tiene."
+      },
+      "followUp": {
+        "en": "Would mornings or afternoons work better for you?",
+        "es": "¿Le convienen más las mañanas o las tardes?"
+      }
+    },
+    {
+      "id": "case-types",
+      "title": "Do you handle my type of case?",
+      "patterns": [
+        "do you handle",
+        "do you take cases",
+        "do you do cases",
+        "manejan casos",
+        "ustedes ven casos",
+        "trabajan casos",
+        "hacen casos de"
+      ],
+      "answers": {
+        "en": "The firm handles personal injury cases of many kinds — car and truck accidents, rideshare accidents, slips and falls, dog bites, wrongful death, and more. Rather than me guessing, tell me what happened and I will note it down exactly as you describe it. The attorney then confirms quickly whether it is something we can help with — and if it is not, we will tell you straight.",
+        "es": "La firma maneja casos de lesiones personales de muchos tipos — accidentes de carro y de camión, accidentes de Uber o Lyft, caídas y resbalones, mordidas de perro, muerte por negligencia, y más. En vez de yo adivinar, cuénteme qué pasó y lo anoto exactamente como usted lo describe. El abogado luego confirma rápido si es algo en lo que podemos ayudar — y si no, se lo decimos con franqueza."
+      },
+      "followUp": {
+        "en": "So — what happened in your situation?",
+        "es": "Entonces — ¿qué pasó en su situación?"
+      }
+    },
+    {
+      "id": "switch-lawyers",
+      "title": "Can I switch lawyers?",
+      "patterns": [
+        "can i switch lawyers",
+        "can i change attorneys",
+        "not happy with my lawyer",
+        "my lawyer never calls",
+        "puedo cambiar de abogado",
+        "quiero cambiar de abogado",
+        "mi abogado no me contesta",
+        "no me llama mi abogado"
+      ],
+      "answers": {
+        "en": "You absolutely can explore changing attorneys — people do it more often than you would think, and it is usually much simpler than expected. How it works with fees and paperwork depends on your situation, which is exactly what an attorney can explain in a free second-opinion consultation. It is confidential, and there is no obligation.",
+        "es": "Claro que puede considerar cambiar de abogado — la gente lo hace más seguido de lo que usted cree, y normalmente es mucho más sencillo de lo que esperan. Cómo funciona con los honorarios y el papeleo depende de su situación, y eso es exactamente lo que el abogado le explica en una consulta de segunda opinión gratis. Es confidencial y no tiene ningún compromiso."
+      },
+      "followUp": {
+        "en": "What has been your biggest frustration — communication, or how the case is going?",
+        "es": "¿Cuál ha sido su mayor frustración — la comunicación, o cómo va el caso?"
+      }
+    },
+    {
+      "id": "come-to-me",
+      "title": "Will you come to me / hospital?",
+      "patterns": [
+        "can you come to me",
+        "do you make home visits",
+        "i'm in the hospital",
+        "i can't drive",
+        "pueden venir a verme",
+        "estoy en el hospital",
+        "no puedo manejar",
+        "vienen a domicilio"
+      ],
+      "answers": {
+        "en": "Yes — please do not let transportation stop you. The consultation can happen by phone or video, and when needed, someone from the firm can often come to you, even at the hospital. Most paperwork can also be signed right from your phone, so being home or hospitalized changes very little.",
+        "es": "Sí — por favor no deje que el transporte le detenga. La consulta puede ser por teléfono o por video, y cuando se necesita, alguien de la firma muchas veces puede ir a verle, incluso al hospital. La mayoría de los papeles también se pueden firmar desde su teléfono, así que estar en casa o en el hospital cambia muy poco."
+      },
+      "followUp": {
+        "en": "Are you at home right now, or are you still in the hospital?",
+        "es": "¿Está en su casa ahorita, o todavía está en el hospital?"
       }
     }
   ]

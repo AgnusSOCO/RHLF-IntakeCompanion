@@ -1,5 +1,5 @@
 {
-  "_comment": "Dynamic intake script for Richard Harris Law Firm. Sections evaluate top-to-bottom; a section appears when its `when` condition matches (field value regex or flag label regex — omit for always-on). Steps auto-complete when their `field` is covered by the live extraction pass, or when `autoAfter` seconds have elapsed since call start. The UI highlights the first incomplete step as the current beat.",
+  "_comment": "Dynamic intake script for Richard Harris Law Firm. Sections evaluate top-to-bottom; a section appears when its `when` condition matches (field value regex or flag label regex — omit for always-on). Steps auto-complete when their `field` is covered by the live extraction pass, when `autoAfter` seconds have elapsed since call start (-1 = never; agent checks off manually), or when manually marked done in the UI. The UI highlights the first incomplete step as the current beat. Step text is agent-facing guidance in English; the assist layer mirrors the caller's language at runtime. Bracketed notes are internal coaching for the agent, not caller-facing language.",
   "sections": [
     {
       "id": "emergency",
@@ -22,7 +22,7 @@
         {
           "id": "represented_note",
           "label": "Caller has counsel",
-          "text": "Since you're already working with an attorney, I'd recommend directing questions to them — but let me note your details and have our team confirm whether we can help.",
+          "text": "Since you're already working with an attorney, I'd recommend directing case questions to them — but let me note your details and have our team confirm whether we can help. [If they've signed a retainer, do NOT continue a detailed fact interview — wrap politely.]",
           "autoAfter": -1
         }
       ]
@@ -95,6 +95,112 @@
       ]
     },
     {
+      "id": "passengers",
+      "title": "Other occupants — potential additional cases",
+      "when": { "field": "incident_type", "matches": "crash|auto|car|vehicle|mva|collision|accident|truck|uber|lyft|motorcycle" },
+      "steps": [
+        {
+          "id": "passengers_any",
+          "label": "Anyone else in the vehicle",
+          "text": "Was anyone else in the vehicle with you — family, friends, kids? [Even a minor counts; note names and ages.]",
+          "autoAfter": -1
+        },
+        {
+          "id": "passengers_injured",
+          "label": "Were they injured",
+          "text": "Were they hurt as well? Have they seen a doctor? [Capture each person's injuries separately — every occupant is a separate potential case.]",
+          "autoAfter": -1
+        },
+        {
+          "id": "passengers_options",
+          "label": "Offer them their own review",
+          "text": "Each person in the vehicle may have their own case, and they're entitled to hear their options too. Would they be open to a quick call from our team? I can take their names and numbers right now.",
+          "autoAfter": -1
+        }
+      ]
+    },
+    {
+      "id": "truck_branch",
+      "title": "Commercial truck — evidence preservation",
+      "when": { "field": "incident_type", "matches": "truck|semi|18.?wheeler|big rig|tractor|commercial|delivery" },
+      "steps": [
+        {
+          "id": "truck_company",
+          "label": "Company / DOT number",
+          "text": "Do you remember the company name on the truck, or any logos or numbers on the cab or trailer — even part of a DOT number? [Any fragment helps identify the carrier.]",
+          "autoAfter": -1
+        },
+        {
+          "id": "truck_driver",
+          "label": "Driver condition",
+          "text": "Did the driver say anything at the scene? Did they seem tired, impaired, or rushed — or mention how long they'd been driving or where they were headed? [Fatigue and impairment are core truck-case facts; capture exact words.]",
+          "autoAfter": -1
+        },
+        {
+          "id": "truck_cargo",
+          "label": "Cargo",
+          "text": "Do you know what the truck was carrying — was any cargo spilled, shifted, or scattered at the scene?",
+          "autoAfter": -1
+        },
+        {
+          "id": "truck_where_now",
+          "label": "Where is the truck now",
+          "text": "Do you know where the truck is now, or whether it stayed in service? [Flag for the attorney TODAY: commercial trucks carry electronic logging and black-box data that can be overwritten, and the truck itself can be repaired — preservation letters are time-critical.]",
+          "autoAfter": -1
+        }
+      ]
+    },
+    {
+      "id": "rideshare_branch",
+      "title": "Rideshare (Uber/Lyft) — coverage depends on app status",
+      "when": { "field": "incident_type", "matches": "uber|lyft|rideshare" },
+      "steps": [
+        {
+          "id": "rideshare_role",
+          "label": "Caller's role",
+          "text": "Were you a passenger in the Uber or Lyft, were you in another vehicle, or were you a pedestrian or cyclist? [This completely changes which coverage applies — capture it precisely.]",
+          "autoAfter": -1
+        },
+        {
+          "id": "rideshare_appstatus",
+          "label": "Driver app status",
+          "text": "As far as you know, was the rideshare driver carrying a passenger, on the way to pick someone up, or just waiting for a ride request? [Coverage levels depend entirely on the app status at the moment of the crash — capture exactly what the caller knows, even if uncertain.]",
+          "autoAfter": -1
+        },
+        {
+          "id": "rideshare_app_evidence",
+          "label": "App records",
+          "text": "Do you still have the trip in your app — a receipt, the driver's name, or a screenshot? Please don't delete the app or the trip history; that record matters.",
+          "autoAfter": -1
+        }
+      ]
+    },
+    {
+      "id": "hit_run_branch",
+      "title": "Hit-and-run — UM & evidence urgency",
+      "when": { "flag": "hit.?and.?run", "field": "incident_type", "matches": "hit.?and.?run|fled|left the scene|took off" },
+      "steps": [
+        {
+          "id": "hnr_contact",
+          "label": "Physical contact?",
+          "text": "Did the other vehicle actually make contact with yours, even lightly? [Capture yes/no precisely — physical contact can be decisive for how uninsured-motorist coverage is evaluated.]",
+          "autoAfter": -1
+        },
+        {
+          "id": "hnr_report",
+          "label": "Police report timing",
+          "text": "Was a police report filed — ideally within the first day? [Hit-and-run claims carry strict reporting expectations: if nothing has been filed yet and it's recent, flag it for the attorney immediately.]",
+          "autoAfter": -1
+        },
+        {
+          "id": "hnr_evidence",
+          "label": "Witnesses / cameras",
+          "text": "Were there any witnesses, or cameras nearby — businesses, doorbell cameras, dashcams? [Video is often erased within days: capture exact locations so preservation requests can go out immediately.]",
+          "autoAfter": -1
+        }
+      ]
+    },
+    {
       "id": "premises_extras",
       "title": "Premises / slip-fall details",
       "when": { "field": "incident_type", "matches": "slip|fall|trip|premises|store|property|dog|bite" },
@@ -109,6 +215,24 @@
           "id": "witnesses",
           "label": "Witnesses / photos",
           "text": "Was anyone else there? Did you get photos of the scene or the hazard?",
+          "autoAfter": -1
+        },
+        {
+          "id": "hazard_duration",
+          "label": "How long hazard existed",
+          "text": "How long do you think the hazard had been there — did it look fresh, or like it had been there a while? Had anyone complained about it before, as far as you know? [Notice is the heart of a premises case — capture details exactly.]",
+          "autoAfter": -1
+        },
+        {
+          "id": "employees_aware",
+          "label": "Employee awareness",
+          "text": "Did any employees see the hazard before you fell, or see you fall? What did they say or do afterward?",
+          "autoAfter": -1
+        },
+        {
+          "id": "surveillance",
+          "label": "Surveillance urgency",
+          "text": "[Note for the file: most stores overwrite surveillance video within days. Capture the exact spot, date, and time so the attorney can demand preservation immediately.]",
           "autoAfter": -1
         }
       ]
@@ -128,19 +252,49 @@
           "label": "Medical care",
           "text": "Have you seen a doctor or gone to the ER? Are you still treating?",
           "field": "medical"
+        },
+        {
+          "id": "work_impact",
+          "label": "Work impact",
+          "text": "Have you missed any work because of this — or do you expect to? What do you do for work, and who's your employer?",
+          "field": "employment"
+        }
+      ]
+    },
+    {
+      "id": "insurance_interactions",
+      "title": "Insurance interactions — capture neutrally",
+      "steps": [
+        {
+          "id": "ins_contact",
+          "label": "Adjuster contact",
+          "text": "Has any insurance company contacted you yet — yours or the other side's? Which company, and when? [Capture neutrally; don't interpret or comment.]",
+          "field": "insurance"
+        },
+        {
+          "id": "ins_recorded",
+          "label": "Recorded statement?",
+          "text": "Have you given any recorded statement — even a short one? When, and to which company? [Capture as a plain fact. Do NOT comment on consequences or make the caller feel they made a mistake — the attorney evaluates this.]",
+          "autoAfter": -1
+        },
+        {
+          "id": "ins_signed",
+          "label": "Signed anything?",
+          "text": "Have you signed anything from any insurance company — a release, a medical authorization, or settlement paperwork? If yes, do you still have a copy?",
+          "autoAfter": -1
+        },
+        {
+          "id": "ins_offer",
+          "label": "Offer received?",
+          "text": "Have they offered you any money or mentioned a settlement amount? [Write down the exact figure as a fact — do not evaluate it, react to it, or comment either way.]",
+          "autoAfter": -1
         }
       ]
     },
     {
       "id": "representation",
-      "title": "Insurance & representation",
+      "title": "Representation check",
       "steps": [
-        {
-          "id": "insurance_any",
-          "label": "Insurance contact",
-          "text": "Has any insurance company contacted you? Important: please don't give them a recorded statement before we talk.",
-          "field": "insurance"
-        },
         {
           "id": "other_attorney",
           "label": "Other attorney",
@@ -151,18 +305,36 @@
     },
     {
       "id": "close",
-      "title": "Close",
+      "title": "First-call close",
       "steps": [
         {
           "id": "recap",
-          "label": "Recap + confirm contact",
-          "text": "Let me make sure I have this right… and is this the best number to reach you?",
+          "label": "Qualification summary aloud",
+          "text": "Let me read back what I have to make sure everything's right: your name and contact, what happened, when, where, your injuries, and your treatment so far. Did I miss anything? And is this the best number and email for you?",
+          "autoAfter": -1
+        },
+        {
+          "id": "retainer_send",
+          "label": "Offer retainer NOW",
+          "text": "Based on what you've told me, this sounds like something our attorneys will want to review right away. I can send the representation agreement to you right now by text or email while we're on the phone — do you have access to your texts or email right now?",
+          "autoAfter": -1
+        },
+        {
+          "id": "retainer_stay",
+          "label": "Stay on line while signing",
+          "text": "Go ahead and open it now — I'll stay right here on the line while you read it and sign, in case anything comes up. It usually takes just a couple of minutes, and then you're completely done with the paperwork side.",
+          "autoAfter": -1
+        },
+        {
+          "id": "schedule_meeting",
+          "label": "Schedule attorney meeting",
+          "text": "Before we hang up, let's get your first meeting with the attorney on the calendar — in person, by phone, or by video. Do mornings or afternoons work better for you?",
           "autoAfter": -1
         },
         {
           "id": "next_step",
-          "label": "Next step",
-          "text": "Here's what happens next: I'm passing everything to an attorney for review — consultations are completely free, and you pay nothing unless we recover money for you. Do you have any questions for me?",
+          "label": "Next step + questions",
+          "text": "Here's what happens next: everything you told me goes to an attorney for review — consultations are completely free, and you pay nothing unless we recover money for you. What questions do you have for me before we wrap up?",
           "autoAfter": -1
         }
       ]

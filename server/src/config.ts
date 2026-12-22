@@ -47,6 +47,10 @@ export const config = {
     webhookVerificationToken: env("RC_WEBHOOK_VERIFICATION_TOKEN"),
   },
   publicUrl: env("PUBLIC_URL").replace(/\/$/, ""),
+  // Live recording-disclosure reminder. Off by default — most firms play an
+  // automated disclosure in the IVR before the agent answers. Detection runs
+  // either way (QA data); this gates only the live nudge.
+  disclosureNudge: env("DISCLOSURE_NUDGE") === "1",
   playbookPath: path.resolve(__dirname, "..", env("PLAYBOOK_PATH", "playbook/playbook.json")),
   scriptPath: path.resolve(__dirname, "..", env("SCRIPT_PATH", "playbook/script.json")),
 } as const;

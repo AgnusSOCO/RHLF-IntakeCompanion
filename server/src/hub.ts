@@ -233,12 +233,13 @@ export class Hub {
       ?.finalize()
       .then((result) => {
         if (!result) return;
-        const { summary, transcript, coverage, flags, missingFields, score } = result;
+        const { summary, transcript, coverage, flags, missingFields, score, conversion } = result;
         if (rec) {
           rec.endedAt = Date.now();
           rec.transcriptSegments = pipeline.finalCount;
           rec.suggestions = pipeline.suggestionCount;
           rec.metrics = pipeline.metrics();
+          rec.conversion = conversion;
           if (summary) rec.summary = summary;
           if (score) rec.score = { value: score.value, tier: score.tier };
           // Persist the full record (transcript + summary + metrics + flags).
