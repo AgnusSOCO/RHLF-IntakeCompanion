@@ -26,7 +26,7 @@ RingCentral webhook → `server/src/ringcentral/callTracker.ts` → `hub.ts` sta
 ## Known unaudited issues — desktop companion (C#, verified by code reading only, needs Windows build)
 1. `BackendSocket.ReceiveLoop` parses each `ReceiveAsync` result as a complete JSON message — no EndOfMessage/fragmentation handling. Fragmented control frames would throw and drop the connection. Low probability (small messages) but real.
 2. Silence-dropping: when the captured endpoint/process renders no audio, NO frames flow to Deepgram. Deepgram endpointing depends on in-stream silence, so caller finals can be delayed during quiet stretches. Fix direction: wall-clock silence injection (emit 100ms zero-PCM frames on the caller channel when no chunk has arrived for ~500ms). The mic channel continuously produces ambient frames in practice.
-3. Companion reconnect mid-call: capture stops and the server does not re-send callStart — the rest of the call goes uncaptured. Server-side fix direction: on companion reconnect with an active pipeline, re-emit the callStart control message.
+3. ~~Companion reconnect mid-call~~ FIXED server-side: startPipeline now no-ops when it already serves the session, so reconnects and duplicate webhook events can't destroy accumulated call state (was the highest-severity find — previously a mid-call socket blip wiped the pipeline).
 
 ## Swarm/orchestration notes
 - Test env vars live in `server/vitest.config.ts` (`LLM_API_KEY=test-key`, `DISCLOSURE_NUDGE=1`) because config.ts snapshots env at import time and ESM hoisting makes per-file assignments useless.

@@ -135,6 +135,8 @@ export class Hub {
     const active = this.tracker.activeSessionFor(extensionId);
     if (active) {
       ws.send(JSON.stringify({ type: "callStart", sessionId: active }));
+      // The pipeline is server-side and survives companion socket drops;
+      // startPipeline no-ops when it already serves this session.
       this.startPipeline(extensionId, active);
     }
   }
@@ -283,6 +285,10 @@ export class Hub {
 
   private startPipeline(extensionId: string, sessionId: string): void {
     const e = this.entry(extensionId);
+    // Never recreate the pipeline for a session it is already serving:
+    // duplicate webhook events and companion reconnects must not destroy
+    // the call's accumulated transcript, fields, flags and conversion state.
+    if (e.pipeline?.telephonySessionId === sessionId) return;
     e.pipeline?.dispose();
     const pipeline = new CallPipeline(
       sessionId,
