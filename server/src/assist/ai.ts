@@ -29,11 +29,30 @@ export interface AiAssist {
   escalate: boolean;
 }
 
+export interface CallCommitment {
+  who: "agent" | "caller";
+  /** Verbatim transcript quote — never a paraphrase. */
+  text: string;
+}
+
+export interface CallNextStep {
+  action: string;
+  owner: string;
+  when: string;
+}
+
+export type CallSentiment = "positive" | "neutral" | "distressed" | "frustrated";
+
 export interface CallSummary {
   summary: string;
   fields: Record<string, string>;
   keyMoments: string[];
   coaching?: string;
+  commitments?: CallCommitment[];
+  nextStep?: CallNextStep;
+  sentiment?: CallSentiment;
+  askMade?: boolean;
+  urgent?: boolean;
 }
 
 export interface CallFlag {
@@ -66,10 +85,10 @@ Nevada personal-injury context (grounding facts, NOT legal advice to repeat verb
 
 RULES:
 1. Decide whether the caller's latest utterance is an objection, a question, or something the agent may need help answering. Small talk, answers to the agent's questions, and routine intake info need no help — return should_respond=false.
-2. "response" = short language the agent can say aloud verbatim (1–3 plain sentences, warm and honest, in the caller's language — mirror English or Spanish).
+2. "response" = language the agent can say aloud verbatim — warm, honest, at most 25 words, and in the caller's language (mirror English or Spanish). Agents cannot read more mid-call.
 3. "followUp" = one question that advances the intake (gather facts, reassure, or move toward scheduling).
 4. "title" = a 3–6 word label for the situation.
-5. NEVER state legal conclusions: do not say the caller has a case, will win, or quote dollar values or firm deadlines. Route judgment calls to "the attorney will review that".
+5. NEVER state legal conclusions. Never quote fee percentages, never estimate case value or dollar amounts, never promise outcomes, and never state that the caller does or does not have a case. Route judgment calls to "the attorney will review that".
 6. escalate=true for medical emergencies, self-harm statements, criminal matters, immigration status, complaints about the firm, or anything where a wrong answer could harm the caller or the firm. On escalation, "response" should tell the agent what to say briefly (e.g. offer to bring in a supervisor) rather than answering substance.
 7. Output ONLY JSON: {"should_respond": bool, "title": string, "response": string, "follow_up": string, "escalate": bool}`;
 

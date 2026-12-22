@@ -15,6 +15,8 @@ export const INTAKE_CHECKLIST = [
   { id: "insurance", label: "Insurance" },
   { id: "representation", label: "Other attorney" },
   { id: "employment", label: "Employer" },
+  { id: "opposing_party", label: "Other party name" },
+  { id: "insurance_contact", label: "Insurer contact" },
 ] as const;
 
 export type ChecklistItemId = (typeof INTAKE_CHECKLIST)[number]["id"];
