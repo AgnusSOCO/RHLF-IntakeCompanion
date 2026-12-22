@@ -89,6 +89,12 @@ export class CallPipeline {
   /** Counters for the per-call record (dashboard metrics). */
   suggestionCount = 0;
   finalCount = 0;
+  /** Latency observability — speech→card is the number agents actually feel. */
+  private latencies = {
+    llmMs: [] as number[],              // assist/ask LLM call durations
+    extractionMs: [] as number[],       // checklist extraction pass durations
+    triggerToCardMs: [] as number[],    // detection trigger -> suggestion emitted
+  };
 
   constructor(
     readonly telephonySessionId: string,
@@ -213,16 +219,20 @@ export class CallPipeline {
     this.aiInFlight++;
     this.specInFlight = true;
     this.lastAiAt = Date.now();
+    const triggerAt = Date.now();
     this.bus.emit("assist-thinking", {});
     const plays = this.getBestPlays?.();
+    const llmStart = Date.now();
     Promise.resolve(plays)
       .then((p) => assistWithAi(this.history, r.text, r.language, p))
       .then((res) => {
+        this.latencies.llmMs.push(Date.now() - llmStart);
         if (!res) return;
         // A different utterance superseded this interim while the call ran.
         if (!sameUtterance(this.specForText, norm)) return;
         this.specEmitted = true;
         this.suggestionCount++;
+        this.latencies.triggerToCardMs.push(Date.now() - triggerAt);
         this.bus.emit("suggestion", {
           kind: "ai",
           objectionId: "ai",
@@ -250,10 +260,12 @@ export class CallPipeline {
     }
     this.aiInFlight++;
     this.lastAiAt = now;
+    const llmStart = Date.now();
     this.bus.emit("assist-thinking", {});
     Promise.resolve(this.getBestPlays?.())
       .then((p) => assistWithAi(this.history, r.text, r.language, p))
       .then((res) => {
+        this.latencies.llmMs.push(Date.now() - llmStart);
         if (!res) return;
         const suggestion: Suggestion = {
           kind: "ai",
@@ -266,6 +278,7 @@ export class CallPipeline {
           matchedText: r.text,
         };
         this.suggestionCount++;
+        this.latencies.triggerToCardMs.push(Date.now() - now);
         this.bus.emit("suggestion", suggestion);
       })
       .catch((e) => this.bus.emit("stt-error", e))
@@ -392,8 +405,10 @@ export class CallPipeline {
     // pass must not permanently skip the transcripts it never extracted.
     const snapshotFinals = this.fullTranscript.length;
     this.checklistInFlight = true;
+    const extractStart = Date.now();
     extractChecklist(this.fullTranscript)
       .then((result) => {
+        this.latencies.extractionMs.push(Date.now() - extractStart);
         if (!result) return;
         this.extractedFinals = snapshotFinals;
         const items: ChecklistItem[] = INTAKE_CHECKLIST.map((f) => ({
@@ -431,10 +446,31 @@ export class CallPipeline {
       });
   }
 
+  /** p50/p90 latency stats + reconnect counts for the call record. */
+  metrics(): {
+    llmMs: { p50: number; p90: number; n: number };
+    extractionMs: { p50: number; p90: number; n: number };
+    triggerToCardMs: { p50: number; p90: number; n: number };
+    sttReconnects: number;
+  } {
+    const stat = (xs: number[]) => {
+      if (!xs.length) return { p50: 0, p90: 0, n: 0 };
+      const s = [...xs].sort((a, b) => a - b);
+      const pick = (q: number) => s[Math.min(s.length - 1, Math.floor(s.length * q))];
+      return { p50: pick(0.5), p90: pick(0.9), n: s.length };
+    };
+    return {
+      llmMs: stat(this.latencies.llmMs),
+      extractionMs: stat(this.latencies.extractionMs),
+      triggerToCardMs: stat(this.latencies.triggerToCardMs),
+      sttReconnects: this.streams.caller.reconnects + this.streams.agent.reconnects,
+    };
+  }
+
   /** Call ended: stop capture; return summary + transcript + coverage for storage. */
   async finalize(): Promise<{
     summary: CallSummary | null;
-    transcript: { speaker: string; text: string }[];
+    transcript: TranscriptEntry[];
     coverage: { covered: number; total: number };
     flags: CallFlag[];
     missingFields: string[];

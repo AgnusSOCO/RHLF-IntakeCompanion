@@ -21,6 +21,13 @@ export interface CallRecord {
   suggestionEvents?: { kind: string; title: string; escalate?: boolean; at: number }[];
   /** Last computed live case score (0-100 + tier). */
   score?: { value: number; tier: string };
+  /** Pipeline latency stats + STT health for the call. */
+  metrics?: {
+    llmMs: { p50: number; p90: number; n: number };
+    extractionMs: { p50: number; p90: number; n: number };
+    triggerToCardMs: { p50: number; p90: number; n: number };
+    sttReconnects: number;
+  };
 }
 
 const MAX_RECORDS = 500;

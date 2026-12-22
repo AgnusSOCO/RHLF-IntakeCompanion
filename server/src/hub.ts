@@ -238,6 +238,7 @@ export class Hub {
           rec.endedAt = Date.now();
           rec.transcriptSegments = pipeline.finalCount;
           rec.suggestions = pipeline.suggestionCount;
+          rec.metrics = pipeline.metrics();
           if (summary) rec.summary = summary;
           if (score) rec.score = { value: score.value, tier: score.tier };
           // Persist the full record (transcript + summary + metrics + flags).

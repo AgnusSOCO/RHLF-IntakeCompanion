@@ -68,6 +68,11 @@ export class DeepgramLiveStream {
       mip_opt_out: "true",
       tag: `rhlf-${this.speaker}`,
     });
+    // Bias language detection toward the only two languages this operation
+    // uses. In `multi` mode hints narrow the search without restricting
+    // mid-sentence code-switching.
+    params.append("language_hint", "en");
+    params.append("language_hint", "es");
     const url = `wss://api.deepgram.com/v1/listen?${params}`;
 
     const ws = new WebSocket(url, {
