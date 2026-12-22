@@ -157,6 +157,7 @@ describe("scanAgentCompliance — fee-quote", () => {
 
   it("fires on a bare percentage of settlement proceeds", () => {
     expectViolation("It is 40% of any settlement.", "fee-quote");
+    expectViolation("It is 40% of your recovery.", "fee-quote");
   });
 
   it("fires on bare fee percentages and fractions in Spanish", () => {
@@ -180,6 +181,7 @@ describe("scanAgentCompliance — fee-quote", () => {
   it("does not fire on injury or body-percentage talk", () => {
     expectClean("The doctor said you have a 10% permanent impairment.");
     expectClean("You have reached 20% of the recovery in your shoulder.");
+    expectClean("You have completed 20% of your recovery.");
   });
 
   it("routes comparative-fault percentages to legal advice rather than fee-quote", () => {
@@ -233,12 +235,16 @@ describe("scanAgentCompliance — outcome-promise", () => {
   it("fires on definitely getting money", () => {
     expectViolation("You'll definitely get money from this.", "outcome-promise");
     expectViolation("You're definitely going to get money.", "outcome-promise");
+    expectViolation("We will definitely win.", "outcome-promise");
   });
 
   it("fires on always-win track-record guarantees", () => {
     expectViolation("We always win these.", "outcome-promise");
     expectViolation("We always win cases like yours.", "outcome-promise");
     expectViolation("We never lose these.", "outcome-promise");
+    expectViolation("We always win.", "outcome-promise");
+    expectViolation("We have never lost a case.", "outcome-promise");
+    expectViolation("We win every time.", "outcome-promise");
   });
 
   it("fires on no-way-you-lose guarantees", () => {
@@ -253,6 +259,9 @@ describe("scanAgentCompliance — outcome-promise", () => {
     expectViolation("No hay forma de que usted pierda.", "outcome-promise");
     expectViolation("Nunca perdemos estos casos.", "outcome-promise");
     expectViolation("Usted no va a perder.", "outcome-promise");
+    expectViolation("Ganaremos este caso.", "outcome-promise");
+    expectViolation("Siempre ganamos.", "outcome-promise");
+    expectViolation("Nunca hemos perdido un caso.", "outcome-promise");
   });
 
   it("fires on guaranteed payment in Spanish", () => {
@@ -265,6 +274,8 @@ describe("scanAgentCompliance — outcome-promise", () => {
     expectClean("We can't guarantee anything.");
     expectClean("No podemos garantizar que usted recibirá dinero.");
     expectClean("We always win these games.");
+    expectClean("We win every time we play.");
+    expectClean("Siempre ganamos los partidos.");
   });
 
   it("still catches a promise after an earlier correct no-guarantee explanation", () => {
@@ -280,6 +291,11 @@ describe("scanAgentCompliance — representation-claim", () => {
     expectViolation("We will represent you.", "representation-claim");
     expectViolation("We accept your case.", "representation-claim");
     expectViolation("We've decided to take your case.", "representation-claim");
+  });
+
+  it("fires on emphatic future representation claims", () => {
+    expectViolation("We will definitely represent you.", "representation-claim");
+    expectViolation("We're definitely going to represent you.", "representation-claim");
   });
 
   it("fires on accepted-representation claims in Spanish", () => {
@@ -331,6 +347,7 @@ describe("scanAgentCompliance — representation-claim", () => {
   it("does not fire on references to the firm's attorneys", () => {
     expectClean("The attorney will review.");
     expectClean("One of our attorneys will call you.");
+    expectClean("I am a lawyer's assistant.");
   });
 
   it("does not fire on comparative or third-person attorney phrasing", () => {

@@ -177,7 +177,7 @@ const FEE_PROBABILITY_PATTERN = rx(
   String.raw`\b(?:chance|chances|probability|possibility|likelihood|probabilidad|posibilidad)\b`
 );
 const FEE_BODY_PATTERN = rx(
-  String.raw`\b(?:impairment|medical|doctor|shoulder|arm|leg|knee|back|neck|body|brain|hearing|vision|mobility|range\s+of\s+motion|loss\s+of\s+function|medico|hombro|brazo|pierna|rodilla|espalda|cuello|cuerpo|movilidad)\b`
+  String.raw`\b(?:impairment|medical|doctor|shoulder|arm|leg|knee|back|neck|body|brain|hearing|vision|mobility|range\s+of\s+motion|loss\s+of\s+function|completed|reached|achieved|regained|healed|recovered|recovering|progressed|medico|hombro|brazo|pierna|rodilla|espalda|cuello|cuerpo|movilidad)\b`
 );
 
 /* ---- Context validators ------------------------------------------------ */
@@ -358,8 +358,8 @@ function allowsContextualFeeQuote(normalizedText: string, match: RegExpExecArray
   const contextStart = Math.max(sentenceStart, match.index - 40);
   const contextEnd = Math.min(sentenceEnd, matchEnd + 40);
   const context = normalizedText.slice(contextStart, contextEnd);
-  if (FEE_TRANSACTION_PATTERN.test(context)) return true;
   if (FEE_PROBABILITY_PATTERN.test(context)) return false;
+  if (FEE_TRANSACTION_PATTERN.test(context)) return true;
   if (FEE_PROCEDURAL_PATTERN.test(context)) return true;
   return FEE_PROCEEDS_PATTERN.test(context) && !FEE_BODY_PATTERN.test(context);
 }
@@ -529,7 +529,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\b(?:we|i)(?:'ll|\s+will|\s+shall|\s+are\s+going\s+to|'re\s+going\s+to|\s+re\s+going\s+to|\s+were\s+going\s+to)\s+win\b(?:\s+(?:this|your|the)\s+case)?`
+      String.raw`\b(?:we|i)(?:'ll|\s+will|\s+shall|\s+are\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|'re\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|\s+re\s+going\s+to|\s+were\s+going\s+to)\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?win\b(?:\s+(?:this|your|the)\s+case)?`
     ),
     allow: allowsPositiveOutcome,
   },
@@ -537,7 +537,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\b(?:we|i)(?:'ll|\s+will|\s+shall|\s+are\s+going\s+to|'re\s+going\s+to|\s+re\s+going\s+to|\s+were\s+going\s+to)\s+(?:get|secure|obtain|recover)\s+(?:you\s+|your\s+family\s+)?(?:(?:a|an)\s+)?(?:(?:big|large|substantial|good|fair|favorable|positive|significant)\s+)?(?:settlement|money|compensation|payout|recovery|verdict|result)\b`
+      String.raw`\b(?:we|i)(?:'ll|\s+will|\s+shall|\s+are\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|'re\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|\s+re\s+going\s+to|\s+were\s+going\s+to)\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?(?:get|secure|obtain|recover)\s+(?:you\s+|your\s+family\s+)?(?:(?:a|an)\s+)?(?:(?:big|large|substantial|good|fair|favorable|positive|significant)\s+)?(?:settlement|money|compensation|payout|recovery|verdict|result)\b`
     ),
     allow: allowsPositiveOutcome,
   },
@@ -545,7 +545,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\b(?:we|i)(?:'ll|\s+will|\s+are\s+going\s+to|'re\s+going\s+to|\s+were\s+going\s+to)\s+settle\s+(?:your|this|the)\s+case\b`
+      String.raw`\b(?:we|i)(?:'ll|\s+will|\s+are\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|'re\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|\s+were\s+going\s+to)\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?settle\s+(?:your|this|the)\s+case\b`
     ),
     allow: allowsPositiveOutcome,
   },
@@ -585,7 +585,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\b(?:we|our\s+firm)\s+(?:(?:always|almost\s+always)\s+win|never\s+lose)\s+(?:these\s+cases|those\s+cases|cases\s+like\s+(?:this|these|yours)|(?:these|those|them)(?=\s*(?:[.!?]|$)))\b`
+      String.raw`\b(?:we|our\s+firm)\s+(?:(?:always|almost\s+always)\s+win|never\s+lose)\s+(?:these\s+cases|those\s+cases|cases\s+like\s+(?:this|these|yours)|(?:these|those|them)(?=\s*(?:[.!?]|$)))\b|\b(?:we|our\s+firm)\s+(?:(?:always|almost\s+always)\s+win|never\s+lose)(?=\s*(?:[.!?]|$))|\b(?:we|our\s+firm)\s+have\s+never\s+lost\s+(?:a\s+)?case\b|\b(?:we|our\s+firm)\s+win\s+every\s+time(?=\s*(?:[.!?]|$))`
     ),
     allow: allowsPositiveOutcome,
   },
@@ -593,7 +593,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\b(?:nosotros\s+)?siempre\s+ganamos\s+(?:estos\s+casos|esos\s+casos|casos\s+como\s+este|(?:estos|esos)(?=\s*(?:[.!?]|$)))\b|\bnunca\s+perdemos\s+(?:estos\s+casos|esos\s+casos|casos\s+como\s+este|(?:estos|esos)(?=\s*(?:[.!?]|$)))\b|\bno\s+hay\s+(?:forma|manera)\s+de\s+que\s+(?:usted\s+|tu\s+)?(?:pierda|pierdas)\b|\b(?:(?:usted\s+)?no\s+va|(?:tu\s+)?no\s+vas)\s+a\s+perder\b`
+      String.raw`\b(?:nosotros\s+)?siempre\s+ganamos\s+(?:estos\s+casos|esos\s+casos|casos\s+como\s+este|(?:estos|esos)(?=\s*(?:[.!?]|$)))\b|\bnunca\s+perdemos\s+(?:estos\s+casos|esos\s+casos|casos\s+como\s+este|(?:estos|esos)(?=\s*(?:[.!?]|$)))\b|\b(?:nosotros\s+)?siempre\s+ganamos(?=\s*(?:[.!?]|$))|\bnunca\s+perdemos(?=\s*(?:[.!?]|$))|\b(?:nosotros\s+)?nunca\s+hemos\s+perdido\s+(?:un\s+)?caso\b|\bganamos\s+cada\s+vez(?=\s*(?:[.!?]|$))|\bno\s+hay\s+(?:forma|manera)\s+de\s+que\s+(?:usted\s+|tu\s+)?(?:pierda|pierdas)\b|\b(?:(?:usted\s+)?no\s+va|(?:tu\s+)?no\s+vas)\s+a\s+perder\b`
     ),
     allow: allowsPositiveOutcome,
   },
@@ -615,7 +615,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\b(?:usted\s+va\s+a\s+ganar|usted\s+ganara|tu\s+vas\s+a\s+ganar|tu\s+ganaras|vas\s+a\s+ganar|ganaras)\b`
+      String.raw`\b(?:usted\s+va\s+a\s+ganar|usted\s+ganara|tu\s+vas\s+a\s+ganar|tu\s+ganaras|vas\s+a\s+ganar|ganaras|ganaremos)\b`
     ),
     allow: allowsPositiveOutcome,
   },
@@ -642,7 +642,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "representation-claim",
     severity: "violation",
     pattern: rx(
-      String.raw`\bspeaking\s+as\s+(?:(?:your|an?)\s+)?(?:attorney|lawyer)\b|\bas\s+(?:(?:your|an?)\s+)?(?:attorney|lawyer)\b(?=,?\s+(?:i|we)\b)|\b(?:i'm|i\s+am)\s+(?:(?:actually|really)\s+)?(?:(?:your|an?)\s+)?(?:attorney|lawyer)\b|\bi\s+happen\s+to\s+be\s+(?:(?:your|an?)\s+)?(?:attorney|lawyer)\b`
+      String.raw`\bspeaking\s+as\s+(?:(?:your|an?)\s+)?(?:attorney|lawyer)\b(?!\s*'s\b)|\bas\s+(?:(?:your|an?)\s+)?(?:attorney|lawyer)\b(?!\s*'s\b)(?=,?\s+(?:i|we)\b)|\b(?:i'm|i\s+am)\s+(?:(?:actually|really)\s+)?(?:(?:your|an?)\s+)?(?:attorney|lawyer)\b(?!\s*'s\b)|\bi\s+happen\s+to\s+be\s+(?:(?:your|an?)\s+)?(?:attorney|lawyer)\b(?!\s*'s\b)`
     ),
     allow: allowsAttorneySelfIdentification,
   },
@@ -682,7 +682,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "representation-claim",
     severity: "violation",
     pattern: rx(
-      String.raw`\bwe(?:'ll|\s+will|\s+are\s+going\s+to|'re\s+going\s+to)\s+represent\s+you\b|\bwelcome\s+(?:you\s+)?(?:as\s+a\s+client|to\s+the\s+firm\s+as\s+a\s+client)\b`
+      String.raw`\bwe(?:'ll|\s+will|\s+are\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|'re\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to)\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?represent\s+you\b|\bwelcome\s+(?:you\s+)?(?:as\s+a\s+client|to\s+the\s+firm\s+as\s+a\s+client)\b`
     ),
     allow: allowsDirectAssertion,
   },
