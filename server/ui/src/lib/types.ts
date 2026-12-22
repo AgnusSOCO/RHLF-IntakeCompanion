@@ -126,6 +126,77 @@ export interface SummaryEvent {
   missingFields?: string[];
 }
 
+/* ---- Post-call analytics (mirrors server-side module shapes) ------------ */
+
+export interface QaEvidenceItem {
+  at: number;
+  quote?: string;
+}
+export interface QaFinding {
+  positive: boolean;
+  text: string;
+  evidence?: QaEvidenceItem;
+}
+export interface QaDimensionView {
+  score: number;
+  weight: number;
+  findings: QaFinding[];
+}
+export interface QaGateView {
+  gate: string;
+  passed: boolean;
+  detail: string;
+  evidence?: QaEvidenceItem;
+}
+export interface QaResultView {
+  totalScore: number;
+  outcome: "pass" | "fail" | "review";
+  gates: QaGateView[];
+  dimensions: Record<"compliance" | "discovery" | "empathy" | "conversion" | "process", QaDimensionView>;
+  durationMs: number;
+}
+export interface DispositionView {
+  disposition: string;
+  confidence: "high" | "medium" | "low";
+  reasons: string[];
+  signals: string[];
+}
+export interface FollowupTaskView {
+  attempt: number;
+  offsetMinutes: number;
+  channel: "call" | "sms" | "email";
+  purpose: string;
+  scriptHint: string;
+}
+export interface FollowupPlanView {
+  tasks: FollowupTaskView[];
+  totalAttempts: number;
+  channels: ("call" | "sms" | "email")[];
+  stopConditions: string[];
+}
+export interface ConvMetricsView {
+  callerTurns: number;
+  agentTurns: number;
+  callerTalkShare: number;
+  avgResponseLatencyMs: number;
+  maxResponseLatencyMs: number;
+  unansweredMoments: number;
+  agentInterrupts: number;
+  agentLongestMonologueMs: number;
+  callerLongestMonologueMs: number;
+  deadAirCount: number;
+  deadAirMaxMs: number;
+  agentWordsPerMinute: number;
+}
+export interface AnalyticsEvent {
+  type: "analytics";
+  sessionId: string;
+  qa: QaResultView;
+  convMetrics: ConvMetricsView;
+  disposition: DispositionView;
+  followups: FollowupPlanView | null;
+}
+
 export type ServerEvent =
   | { type: "hello"; extensionId: string; activeSession: string | null }
   | { type: "agentInfo"; name: string | null }
@@ -140,6 +211,7 @@ export type ServerEvent =
   | ScoreEvent
   | { type: "script"; state: ScriptState }
   | SummaryEvent
+  | AnalyticsEvent
   | { type: "assist-thinking" }
   | { type: "paused"; paused: boolean }
   | { type: "stt-error"; message: string };

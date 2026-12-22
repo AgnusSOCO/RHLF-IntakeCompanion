@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import type {
+  AnalyticsEvent,
   CallFlag,
   CaseScore,
   ChecklistItem,
@@ -47,6 +48,7 @@ interface State {
   script?: ScriptState;
   flags: CallFlag[];
   summary?: Omit<SummaryEvent, "type">;
+  analytics?: Omit<AnalyticsEvent, "type">;
   error?: string;
 }
 
@@ -77,6 +79,7 @@ type Action =
   | { t: "script"; state: ScriptState }
   | { t: "flags"; flags: CallFlag[] }
   | { t: "summary"; v: Omit<SummaryEvent, "type"> }
+  | { t: "analytics"; v: Omit<AnalyticsEvent, "type"> }
   | { t: "dismiss"; key: string }
   | { t: "feedback"; key: string; v: "helpful" | "unhelpful" }
   | { t: "ageCards" };
@@ -108,6 +111,7 @@ function reducer(s: State, a: Action): State {
         flags: [],
         speaking: false,
         summary: undefined,
+        analytics: undefined,
         thinking: false,
         segments: [],
         interim: {},
@@ -162,6 +166,8 @@ function reducer(s: State, a: Action): State {
       return { ...s, flags: a.flags };
     case "summary":
       return { ...s, summary: a.v };
+    case "analytics":
+      return { ...s, analytics: a.v };
     case "dismiss":
       return { ...s, cards: s.cards.filter((c) => c.key !== a.key) };
     case "feedback":
@@ -292,6 +298,18 @@ export function useAssistant(extensionId: string | null, token: string | null) {
                 keyMoments: m.keyMoments,
                 coaching: m.coaching,
                 missingFields: m.missingFields,
+              },
+            });
+            break;
+          case "analytics":
+            dispatch({
+              t: "analytics",
+              v: {
+                sessionId: m.sessionId,
+                qa: m.qa,
+                convMetrics: m.convMetrics,
+                disposition: m.disposition,
+                followups: m.followups,
               },
             });
             break;
