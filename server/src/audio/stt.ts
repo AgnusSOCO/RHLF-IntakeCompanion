@@ -14,16 +14,33 @@ export interface TranscriptResult {
   confidence?: number;
 }
 
+// Deepgram closes idle streams after ~10s without data; KeepAlive must beat
+// that with margin — 5s covers clock skew and one dropped frame.
+const KEEPALIVE_MS = 5_000;
+// Reconnect backoff: 400ms, 800ms, 1.6s … capped at 5s. Audio frames that
+// arrive while the socket is down are dropped — losing a second of transcript
+// is far better than the old behavior (transcription dead for the rest of
+// the call after any network blip).
+const RECONNECT_BASE_MS = 400;
+const RECONNECT_MAX_MS = 5_000;
+
 /**
  * One Deepgram live transcription connection per audio channel.
  * Sends raw s16le 16 kHz mono PCM; receives Results messages.
  * Caller and agent are separate connections (clean speaker labels,
  * no diarization needed).
+ *
+ * Reconnects automatically with backoff when the socket drops mid-call —
+ * streams only stop when close() is called (call end).
  */
 export class DeepgramLiveStream {
   private ws?: WebSocket;
   private keepAlive?: NodeJS.Timeout;
+  private reconnectTimer?: NodeJS.Timeout;
   private closed = false;
+  private attempts = 0;
+  /** Lifetime reconnect count for this stream — pipeline surfaces it in metrics. */
+  reconnects = 0;
 
   constructor(
     private readonly speaker: SpeakerChannel,
@@ -32,6 +49,11 @@ export class DeepgramLiveStream {
   ) {}
 
   open(): void {
+    this.connect();
+  }
+
+  private connect(): void {
+    if (this.closed) return;
     const params = new URLSearchParams({
       model: config.dgModel,
       language: config.dgLanguage,
@@ -48,20 +70,23 @@ export class DeepgramLiveStream {
     });
     const url = `wss://api.deepgram.com/v1/listen?${params}`;
 
-    this.ws = new WebSocket(url, {
+    const ws = new WebSocket(url, {
       headers: { Authorization: `Token ${config.deepgramApiKey}` },
     });
+    this.ws = ws;
 
-    this.ws.on("open", () => {
+    ws.on("open", () => {
+      this.attempts = 0;
+      clearInterval(this.keepAlive);
       // Deepgram closes idle streams; KeepAlive covers silence/holds.
       this.keepAlive = setInterval(() => {
         if (this.ws?.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({ type: "KeepAlive" }));
         }
-      }, 8000);
+      }, KEEPALIVE_MS);
     });
 
-    this.ws.on("message", (data) => {
+    ws.on("message", (data) => {
       try {
         const msg = JSON.parse(data.toString());
         if (msg.type !== "Results") return;
@@ -82,11 +107,22 @@ export class DeepgramLiveStream {
       }
     });
 
-    this.ws.on("error", (err) => this.onError(err));
-    this.ws.on("close", (code, reason) => {
-      if (!this.closed) {
-        this.onError(new Error(`Deepgram ${this.speaker} stream closed: ${code} ${reason}`));
-      }
+    ws.on("error", (err) => {
+      // ws always emits "close" after "error" — the close handler decides
+      // whether to reconnect, so just report here.
+      if (!this.closed) this.onError(err);
+    });
+
+    ws.on("close", (code, reason) => {
+      clearInterval(this.keepAlive);
+      if (this.closed || this.ws !== ws) return;
+      this.reconnects++;
+      this.onError(
+        new Error(`Deepgram ${this.speaker} stream closed (${code} ${reason}) — reconnecting`)
+      );
+      const delay = Math.min(RECONNECT_BASE_MS * 2 ** this.attempts, RECONNECT_MAX_MS);
+      this.attempts++;
+      this.reconnectTimer = setTimeout(() => this.connect(), delay);
     });
   }
 
@@ -94,9 +130,15 @@ export class DeepgramLiveStream {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(pcm);
   }
 
+  /** True when the socket is live — used for capture-health reporting. */
+  get connected(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN;
+  }
+
   close(): void {
     this.closed = true;
     clearInterval(this.keepAlive);
+    clearTimeout(this.reconnectTimer);
     try {
       if (this.ws?.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify({ type: "CloseStream" }));

@@ -139,17 +139,26 @@ function parseAiJson(content: string): AiAssist | null {
   };
 }
 
+// Hard ceiling on any single LLM call. A hung request must never leak the
+// pipeline's in-flight budget — before this, one stuck connection permanently
+// consumed a slot (MAX_AI_IN_FLIGHT=2), silently killing AI assist mid-call.
+const LLM_TIMEOUT_MS = 10_000;
+const LLM_TIMEOUT_SUMMARY_MS = 20_000; // post-call: not latency-critical
+
 /** Shared provider call. Returns the raw text content or null. */
 async function callLlm(
   system: string,
   user: string,
-  maxTokens: number
+  maxTokens: number,
+  timeoutMs = LLM_TIMEOUT_MS
 ): Promise<string | null> {
+  const signal = AbortSignal.timeout(timeoutMs);
   if (config.llmProvider === "anthropic") {
     const res = await fetch(
       `${config.llmBaseUrl || "https://api.anthropic.com"}/v1/messages`,
       {
         method: "POST",
+        signal,
         headers: {
           "x-api-key": config.llmApiKey,
           "anthropic-version": "2023-06-01",
@@ -176,6 +185,7 @@ async function callLlm(
     `${config.llmBaseUrl || "https://api.openai.com/v1"}/chat/completions`,
     {
       method: "POST",
+      signal,
       headers: {
         authorization: `Bearer ${config.llmApiKey}`,
         "content-type": "application/json",
@@ -334,7 +344,8 @@ export async function summarizeCall(
   const content = await callLlm(
     SUMMARY_PROMPT,
     JSON.stringify({ transcript: history }),
-    600
+    600,
+    LLM_TIMEOUT_SUMMARY_MS
   );
   if (!content) return null;
   try {

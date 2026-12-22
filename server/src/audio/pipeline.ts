@@ -76,6 +76,7 @@ export class CallPipeline {
   private seenNudges = new Set<string>(); // dedupe empathy/compliance nudges
   private liveFields: Record<string, string> = {};
   private lastScore?: CaseScore;
+  private checklistInFlight = false;
   private lastChecklistItems: ChecklistItem[] = [];
   private lastCovered: Record<string, string> = {};
   private lastScriptJson = "";
@@ -345,11 +346,19 @@ export class CallPipeline {
 
   private refreshChecklist(): void {
     if (this.paused || this.finalized) return;
+    // Never overlap extraction passes: a slow LLM would otherwise stack
+    // concurrent calls, and an older pass resolving after a newer one can
+    // regress checklist/flags state (out-of-order writes).
+    if (this.checklistInFlight) return;
     if (this.fullTranscript.length === this.extractedFinals) return;
-    this.extractedFinals = this.fullTranscript.length;
+    // Snapshot the count but only commit it on success — a failed/timed-out
+    // pass must not permanently skip the transcripts it never extracted.
+    const snapshotFinals = this.fullTranscript.length;
+    this.checklistInFlight = true;
     extractChecklist(this.fullTranscript)
       .then((result) => {
         if (!result) return;
+        this.extractedFinals = snapshotFinals;
         const items: ChecklistItem[] = INTAKE_CHECKLIST.map((f) => ({
           id: f.id,
           label: f.label,
@@ -391,7 +400,10 @@ export class CallPipeline {
         this.lastScore = score;
         this.bus.emit("score", score);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        this.checklistInFlight = false;
+      });
   }
 
   /** Call ended: stop capture; return summary + transcript + coverage for storage. */
