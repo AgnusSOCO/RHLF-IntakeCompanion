@@ -107,6 +107,10 @@ export class CallPipeline {
   private closePromptedAt?: number;
   private closePromptCount = 0;
   private passengerPrompted = false;
+  /** Once the deterministic per-final scanner has set consent_to_text (either
+      way), the LLM extraction pass must not overwrite it: TCPA revocation
+      semantics make the latest deterministic signal authoritative. */
+  private consentDeterministic = false;
   private passengerAskedDetected = false;
   private violations: { rule: string; detail: string; at: number }[] = [];
   private seenViolations = new Set<string>();
@@ -396,6 +400,7 @@ export class CallPipeline {
     // (TCPA revocation semantics), and vice versa if they re-consent.
     const consent = detectTextConsent(text);
     if (consent && consent !== this.liveFields.consent_to_text) {
+      this.consentDeterministic = true;
       this.liveFields = { ...this.liveFields, consent_to_text: consent };
       this.bus.emit("fields", this.liveFields);
     }
@@ -604,10 +609,12 @@ export class CallPipeline {
         this.refreshScript();
         // Live lead-sheet values — emit only when something changed.
         const changed = Object.entries(result.fields).filter(
-          ([k, v]) => this.liveFields[k] !== v
+          ([k, v]) =>
+            this.liveFields[k] !== v &&
+            !(k === "consent_to_text" && this.consentDeterministic)
         );
         if (changed.length) {
-          this.liveFields = { ...this.liveFields, ...result.fields };
+          this.liveFields = { ...this.liveFields, ...Object.fromEntries(changed) };
           this.bus.emit("fields", this.liveFields);
         }
         for (const n of result.nudges) this.emitNudge(n.text);

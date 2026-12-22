@@ -362,3 +362,50 @@ describe("Recording disclosure nudge", () => {
     h.dispose();
   });
 });
+
+describe("Consent authority", () => {
+  beforeEach(() => {
+    sttMock.__callbacks.clear();
+    vi.useFakeTimers();
+    aiMock.extractChecklist.mockResolvedValue({
+      covered: {},
+      // The LLM pass sees the earlier consent moment and reports it — but the
+      // caller's later deterministic opt-out must remain authoritative.
+      fields: { consent_to_text: "consent" },
+      nudges: [],
+      flags: [],
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    aiMock.extractChecklist.mockResolvedValue(null);
+  });
+
+  it("extraction cannot resurrect consent after a deterministic opt-out", async () => {
+    const h = makePipeline();
+    inject("caller", "yes you can text me");
+    inject("caller", "actually don't text me anymore");
+    for (let t = 0; t < 26_000; t += 5_000) await vi.advanceTimersByTimeAsync(5_000);
+    const fieldEvents = h.events.filter((e) => e.type === "fields");
+    const last = fieldEvents[fieldEvents.length - 1].data as Record<string, string>;
+    expect(last.consent_to_text).toBe("optout");
+    h.dispose();
+  });
+
+  it("extraction consent is accepted when no deterministic signal exists", async () => {
+    aiMock.extractChecklist.mockResolvedValue({
+      covered: {},
+      fields: { consent_to_text: "consent", caller_name: "Maria" },
+      nudges: [],
+      flags: [],
+    });
+    const h = makePipeline();
+    inject("caller", "my name is Maria");
+    for (let t = 0; t < 26_000; t += 5_000) await vi.advanceTimersByTimeAsync(5_000);
+    const fieldEvents = h.events.filter((e) => e.type === "fields");
+    const last = fieldEvents[fieldEvents.length - 1].data as Record<string, string>;
+    expect(last.consent_to_text).toBe("consent");
+    expect(last.caller_name).toBe("Maria");
+    h.dispose();
+  });
+});
