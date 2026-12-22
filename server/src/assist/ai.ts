@@ -19,6 +19,8 @@ export interface TranscriptEntry {
   text: string;
   language?: string;
   at?: number;
+  /** Seconds of audio this final segment covers (Deepgram-reported). */
+  duration?: number;
 }
 
 export interface AiAssist {

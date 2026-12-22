@@ -150,6 +150,7 @@ export class CallPipeline {
         text: r.text,
         language: r.language,
         at: Date.now(),
+        duration: r.duration,
       };
       this.history.push(entry);
       if (this.history.length > MAX_HISTORY) this.history.shift();
@@ -662,6 +663,7 @@ export class CallPipeline {
       violations: { rule: string; detail: string; at: number }[];
       disclosureGiven: boolean;
     };
+    fields: Record<string, string>;
   } | null> {
     if (this.finalized) return null;
     this.finalized = true;
@@ -698,6 +700,7 @@ export class CallPipeline {
         violations: this.violations,
         disclosureGiven: this.disclosureGiven,
       },
+      fields: { ...this.liveFields },
     };
   }
 
