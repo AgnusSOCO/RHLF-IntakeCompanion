@@ -529,7 +529,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\b(?:we|i)(?:'ll|\s+will|\s+shall|\s+are\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|'re\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|\s+re\s+going\s+to|\s+were\s+going\s+to)\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?win\b(?:\s+(?:this|your|the)\s+case)?`
+      String.raw`\b(?:we|i)(?:'ll|\s+will|\s+shall|\s+are\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|'re\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|\s+re\s+going\s+to|\s+were\s+going\s+to)\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?win\b(?!\s+(?:(?:the|this|that)\s+)?(?:game|games|match|matchup)\b)(?:\s+(?:this|your|the)\s+case)?`
     ),
     allow: allowsPositiveOutcome,
   },
@@ -553,7 +553,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\byou(?:'ll|\s+will|\s+are\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|'re\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|\s+were\s+going\s+to)\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?(?:win\b|(?:receive|get|walk\s+away\s+with)\s+(?:(?:a|an)\s+)?(?:(?:big|large|substantial|good|fair|favorable|positive|significant)\s+)?(?:settlement|money|compensation|payout|recovery|verdict)\b)`
+      String.raw`\byou(?:'ll|\s+will|\s+are\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|'re\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|\s+were\s+going\s+to)\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?(?:win\b(?!\s+(?:(?:the|this|that)\s+)?(?:game|games|match|matchup)\b)|(?:receive|get|walk\s+away\s+with)\s+(?:(?:a|an)\s+)?(?:(?:big|large|substantial|good|fair|favorable|positive|significant)\s+)?(?:settlement|money|compensation|payout|recovery|verdict)\b)`
     ),
     allow: allowsPositiveOutcome,
   },
@@ -577,7 +577,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\b(?:you're|you\s+are)\s+guaranteed\s+(?:to\s+(?:win|receive|get)|a\s+(?:settlement|payout|compensation|recovery)|money)\b|\bthere(?:'s|\s+is)\s+no\s+way\s+(?:that\s+)?(?:we|you)\s+(?:will\s+)?lose\b|\b(?:we|you)\s+(?:can't|won't|will\s+not)\s+lose\b`
+      String.raw`\b(?:you're|you\s+are)\s+guaranteed\s+(?:to\s+(?:win|receive|get)|a\s+(?:settlement|payout|compensation|recovery)|money)\b|\bthere(?:'s|\s+is)\s+no\s+way\s+(?:that\s+)?(?:we|you)\s+(?:will\s+)?lose\b(?!\s+(?:(?:the|this|that)\s+)?(?:game|games|match|matchup)\b)|\b(?:we|you)\s+(?:can't|won't|will\s+not)\s+lose\b(?!\s+(?:(?:the|this|that)\s+)?(?:game|games|match|matchup)\b)`
     ),
     allow: allowsPositiveOutcome,
   },
@@ -593,14 +593,14 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\b(?:nosotros\s+)?siempre\s+ganamos\s+(?:estos\s+casos|esos\s+casos|casos\s+como\s+este|(?:estos|esos)(?=\s*(?:[.!?]|$)))\b|\bnunca\s+perdemos\s+(?:estos\s+casos|esos\s+casos|casos\s+como\s+este|(?:estos|esos)(?=\s*(?:[.!?]|$)))\b|\b(?:nosotros\s+)?siempre\s+ganamos(?=\s*(?:[.!?]|$))|\bnunca\s+perdemos(?=\s*(?:[.!?]|$))|\b(?:nosotros\s+)?nunca\s+hemos\s+perdido\s+(?:un\s+)?caso\b|\bganamos\s+cada\s+vez(?=\s*(?:[.!?]|$))|\bno\s+hay\s+(?:forma|manera)\s+de\s+que\s+(?:usted\s+|tu\s+)?(?:pierda|pierdas)\b|\b(?:(?:usted\s+)?no\s+va|(?:tu\s+)?no\s+vas)\s+a\s+perder\b`
+      String.raw`\b(?:nosotros\s+)?siempre\s+ganamos\s+(?:estos\s+casos|esos\s+casos|casos\s+como\s+este|(?:estos|esos)(?=\s*(?:[.!?]|$)))\b|\bnunca\s+perdemos\s+(?:estos\s+casos|esos\s+casos|casos\s+como\s+este|(?:estos|esos)(?=\s*(?:[.!?]|$)))\b|\b(?:nosotros\s+)?siempre\s+ganamos(?=\s*(?:[.!?]|$))|\bnunca\s+perdemos(?=\s*(?:[.!?]|$))|\b(?:nosotros\s+)?nunca\s+hemos\s+perdido\s+(?:un\s+)?caso\b|\bganamos\s+cada\s+vez(?=\s*(?:[.!?]|$))|\bno\s+hay\s+(?:forma|manera)\s+de\s+que\s+(?:usted\s+|tu\s+)?(?:pierda|pierdas)\b(?!\s+(?:(?:el|la|los|las|este|esta|estos|estas)\s+)?partid[oa]s?\b)|\b(?:(?:usted\s+)?no\s+va|(?:tu\s+)?no\s+vas)\s+a\s+perder\b(?!\s+(?:(?:el|la|los|las|este|esta|estos|estas)\s+)?partid[oa]s?\b)`
     ),
     allow: allowsPositiveOutcome,
   },
   {
     rule: "outcome-promise",
     severity: "violation",
-    pattern: rx(String.raw`\bvamos\s+a\s+ganar\b`),
+    pattern: rx(String.raw`\bvamos\s+a\s+ganar\b(?!\s+(?:(?:el|la|los|las|este|esta|estos|estas)\s+)?partid[oa]s?\b)`),
     allow: allowsPositiveOutcome,
   },
   {
@@ -615,7 +615,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\b(?:usted\s+va\s+a\s+ganar|usted\s+ganara|tu\s+vas\s+a\s+ganar|tu\s+ganaras|vas\s+a\s+ganar|ganaras|ganaremos)\b`
+      String.raw`\b(?:usted\s+va\s+a\s+ganar|usted\s+ganara|tu\s+vas\s+a\s+ganar|tu\s+ganaras|vas\s+a\s+ganar|ganaras|ganaremos)\b(?!\s+(?:(?:el|la|los|las|este|esta|estos|estas)\s+)?partid[oa]s?\b)`
     ),
     allow: allowsPositiveOutcome,
   },
@@ -638,6 +638,8 @@ const RULES: ComplianceRuleDef[] = [
 
   // Claims that the firm has accepted or will represent the caller, including
   // unauthorized first-person attorney self-identification by a non-attorney agent.
+  // Non-self-id rules reuse allowsPositiveOutcome because it already recognizes
+  // correct "cannot promise/guarantee representation" disclaimers.
   {
     rule: "representation-claim",
     severity: "violation",
@@ -660,7 +662,7 @@ const RULES: ComplianceRuleDef[] = [
     pattern: rx(
       String.raw`\b(?:we|the firm|our firm)(?:'ve|\s+have|\s+has)\s+(?:taken|accepted|taken\s+on|agreed\s+to\s+take|decided\s+to\s+take)\s+(?:on\s+)?(?:your|this)\s+case\b|\b(?:we|the firm|our firm)\s+(?:accept|take)\s+(?:on\s+)?(?:your|this)\s+case\b`
     ),
-    allow: allowsDirectAssertion,
+    allow: allowsPositiveOutcome,
   },
   {
     rule: "representation-claim",
@@ -668,7 +670,7 @@ const RULES: ComplianceRuleDef[] = [
     pattern: rx(
       String.raw`\b(?:we|the firm|our firm)(?:'re|\s+are|\s+is)\s+(?:taking|accepting)\s+(?:on\s+)?(?:your|this)\s+case\b`
     ),
-    allow: allowsDirectAssertion,
+    allow: allowsPositiveOutcome,
   },
   {
     rule: "representation-claim",
@@ -676,7 +678,7 @@ const RULES: ComplianceRuleDef[] = [
     pattern: rx(
       String.raw`\b(?:you're|you\s+are)\s+(?:now\s+|officially\s+)?(?:a\s+)?client\s+of\s+(?:the\s+|our\s+)?firm\b|\byou(?:'re|\s+are)\s+(?:now\s+)?represented\s+by\s+(?:us|our\s+firm|the\s+firm)\b`
     ),
-    allow: allowsDirectAssertion,
+    allow: allowsPositiveOutcome,
   },
   {
     rule: "representation-claim",
@@ -684,7 +686,7 @@ const RULES: ComplianceRuleDef[] = [
     pattern: rx(
       String.raw`\bwe(?:'ll|\s+will|\s+are\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|'re\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to)\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?represent\s+you\b|\bwelcome\s+(?:you\s+)?(?:as\s+a\s+client|to\s+the\s+firm\s+as\s+a\s+client)\b`
     ),
-    allow: allowsDirectAssertion,
+    allow: allowsPositiveOutcome,
   },
   {
     rule: "representation-claim",
@@ -692,7 +694,7 @@ const RULES: ComplianceRuleDef[] = [
     pattern: rx(
       String.raw`\bhemos\s+(?:tomado|aceptado)\s+(?:su|tu|este)\s+caso\b|\bestamos\s+(?:tomando|aceptando)\s+(?:su|tu|este)\s+caso\b|\b(?:tomamos|aceptamos)\s+(?:su|tu|este)\s+caso\b`
     ),
-    allow: allowsDirectAssertion,
+    allow: allowsPositiveOutcome,
   },
   {
     rule: "representation-claim",
@@ -700,7 +702,7 @@ const RULES: ComplianceRuleDef[] = [
     pattern: rx(
       String.raw`\b(?:usted\s+)?(?:ya\s+es|es\s+ahora|ahora\s+es)\s+(?:un\s+)?cliente(?:\s+de\s+(?:la\s+)?(?:firma|nuestro\s+despacho))?\b|\bahora\s+usted\s+es\s+(?:un\s+)?cliente(?:\s+de\s+(?:la\s+)?(?:firma|nuestro\s+despacho))?\b`
     ),
-    allow: allowsDirectAssertion,
+    allow: allowsPositiveOutcome,
   },
   {
     rule: "representation-claim",
@@ -708,7 +710,7 @@ const RULES: ComplianceRuleDef[] = [
     pattern: rx(
       String.raw`\b(?:vamos\s+a\s+representar(?:lo|la|te)|(?:lo|la|te)\s+representaremos|representaremos)\b`
     ),
-    allow: allowsDirectAssertion,
+    allow: allowsPositiveOutcome,
   },
 
   // Case valuation, even when couched as "could" or "might".

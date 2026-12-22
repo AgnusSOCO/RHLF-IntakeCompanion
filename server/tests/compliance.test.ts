@@ -275,6 +275,10 @@ describe("scanAgentCompliance — outcome-promise", () => {
     expectClean("No podemos garantizar que usted recibirá dinero.");
     expectClean("We always win these games.");
     expectClean("We win every time we play.");
+    expectClean("We will win the game.");
+    expectClean("There's no way you lose the game.");
+    expectClean("Vamos a ganar el partido.");
+    expectClean("No hay forma de que pierdas el partido.");
     expectClean("Siempre ganamos los partidos.");
   });
 
@@ -311,6 +315,12 @@ describe("scanAgentCompliance — representation-claim", () => {
     expectClean("If the firm accepts your case, the attorney will contact you.");
     expectClean("You may become a client after attorney review.");
     expectClean("El abogado decidirá si podemos representarlo.");
+  });
+
+  it("does not fire on correct representation no-promise disclaimers", () => {
+    expectClean("I cannot promise that we will represent you.");
+    expectClean("We cannot guarantee that we will represent you.");
+    expectClean("No podemos prometer que vamos a representarlo.");
   });
 
   it("fires on attorney self-identification with an as-your-attorney frame", () => {
