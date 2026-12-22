@@ -25,6 +25,7 @@ interface State {
     active: boolean;
     callerNumber?: string;
     startedAt?: number;
+    sessionId?: string;
     priorCalls?: {
       count: number;
       lastAt: number | null;
@@ -57,6 +58,7 @@ type Action =
   | { t: "agentName"; v?: string }
   | {
       t: "callStart";
+      sessionId?: string;
       callerNumber?: string;
       priorCalls?: {
         count: number;
@@ -99,6 +101,7 @@ function reducer(s: State, a: Action): State {
         ...s,
         call: {
           active: true,
+          sessionId: a.sessionId,
           callerNumber: a.callerNumber,
           startedAt: Date.now(),
           priorCalls: a.priorCalls,
@@ -239,6 +242,7 @@ export function useAssistant(extensionId: string | null, token: string | null) {
           case "callStart":
             dispatch({
               t: "callStart",
+              sessionId: m.telephonySessionId,
               callerNumber: m.callerNumber,
               priorCalls: m.priorCalls,
             });

@@ -240,7 +240,7 @@ export function PostCallReview({
           )}
           title={`QA score ${Math.round(qa.totalScore)} / 100`}
         >
-          <span className={cn("text-[17px] font-bold tabular-nums leading-none", meta.score)}>
+          <span className={cn("text-lg font-bold tabular-nums leading-none tracking-tight", meta.score)}>
             {Math.round(qa.totalScore)}
           </span>
         </div>
@@ -328,7 +328,7 @@ export function PostCallReview({
                     aria-expanded={expanded}
                     className="flex w-full items-center gap-2 px-1.5 py-1.5 text-left"
                   >
-                    <span className="w-[104px] shrink-0 truncate text-[11px] font-medium text-zinc-700">
+                    <span className="w-[112px] shrink-0 truncate text-[11px] font-medium text-zinc-700">
                       {DIM_LABELS[key]}
                     </span>
                     <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-100">
@@ -388,7 +388,7 @@ export function PostCallReview({
           open={!!open.outcome}
           onToggle={() => toggle("outcome")}
           hint={
-            <span className="truncate text-[10px] font-medium normal-case tracking-normal text-zinc-400">
+            <span className="text-[10px] font-medium text-zinc-400">
               {humanizeDisposition(disposition.disposition)}
             </span>
           }
@@ -487,7 +487,11 @@ export function PostCallReview({
             <MetricStat
               label="Caller talk"
               value={`${Math.round(convMetrics.callerTalkShare * 100)}%`}
-              sub={`${convMetrics.callerTurns}/${convMetrics.callerTurns + convMetrics.agentTurns} turns`}
+              sub={
+                convMetrics.callerTurns + convMetrics.agentTurns > 0
+                  ? `${convMetrics.callerTurns} of ${convMetrics.callerTurns + convMetrics.agentTurns} turns`
+                  : undefined
+              }
             />
             <MetricStat label="Avg latency" value={fmtSeconds(convMetrics.avgResponseLatencyMs)} />
             <MetricStat

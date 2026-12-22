@@ -11,6 +11,8 @@ import { HandoffButton } from "./components/HandoffButton";
 import { Header } from "./components/Header";
 import { HistoryView } from "./components/HistoryView";
 import { ScoreBar } from "./components/ScoreBar";
+import { PostCallReview } from "./components/PostCallReview";
+import { RaiseHandButton } from "./components/RaiseHandButton";
 import { ScriptPanel } from "./components/ScriptPanel";
 import { SummaryCard } from "./components/SummaryCard";
 import { Transcript } from "./components/Transcript";
@@ -143,6 +145,8 @@ export default function App() {
                 fields={state.liveFields}
                 callActive={state.call.active}
                 callerNumber={state.call.callerNumber}
+                extensionId={extensionId}
+                token={token}
               />
               <ChecklistStrip items={state.checklist} callActive={state.call.active} />
             </>
@@ -161,6 +165,16 @@ export default function App() {
               <div className="mt-2">
                 <DispositionBar
                   sessionId={state.summary.sessionId}
+                  extensionId={extensionId}
+                  token={token}
+                  suggested={state.analytics?.disposition.disposition}
+                />
+              </div>
+            )}
+            {state.analytics && !state.call.active && (
+              <div className="mt-2">
+                <PostCallReview
+                  analytics={state.analytics}
                   extensionId={extensionId}
                   token={token}
                 />
@@ -199,14 +213,22 @@ export default function App() {
             thinking={state.thinking}
             onAsk={ask}
             trailing={
-              <HandoffButton
-                callActive={state.call.active}
-                callerNumber={state.call.callerNumber}
-                fields={state.liveFields}
-                checklist={state.checklist}
-                flags={state.flags}
-                segments={state.segments}
-              />
+              <div className="flex items-center gap-1.5">
+                <RaiseHandButton
+                  callActive={state.call.active}
+                  sessionId={state.call.sessionId}
+                  extensionId={extensionId}
+                  token={token}
+                />
+                <HandoffButton
+                  callActive={state.call.active}
+                  callerNumber={state.call.callerNumber}
+                  fields={state.liveFields}
+                  checklist={state.checklist}
+                  flags={state.flags}
+                  segments={state.segments}
+                />
+              </div>
             }
           />
         </div>
