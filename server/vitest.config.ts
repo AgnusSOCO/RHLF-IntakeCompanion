@@ -8,6 +8,7 @@ export default defineConfig({
     // The LLM module itself is mocked in those tests; no network happens.
     env: {
       LLM_API_KEY: "test-key",
+      DISCLOSURE_NUDGE: "1",
     },
   },
 });

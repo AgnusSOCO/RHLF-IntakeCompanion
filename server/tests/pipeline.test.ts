@@ -324,3 +324,41 @@ describe("Close engine wiring", () => {
     h.dispose();
   });
 });
+
+describe("Recording disclosure nudge", () => {
+  beforeEach(() => {
+    sttMock.__callbacks.clear();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("nudges when no disclosure is detected after 45s", async () => {
+    const h = makePipeline();
+    inject("caller", "hi, I was in a car accident");
+    for (let t = 0; t < 50_000; t += 5_000) await vi.advanceTimersByTimeAsync(5_000);
+    const disc = h.suggestions().filter((x) => x.objectionId === "disclosure-missing");
+    expect(disc).toHaveLength(1);
+    expect(disc[0].kind).toBe("compliance");
+    expect(disc[0].escalate).toBe(false);
+    h.dispose();
+  });
+
+  it("does not nudge when the agent gave the disclosure", async () => {
+    const h = makePipeline();
+    inject("agent", "this call is being recorded for quality purposes");
+    inject("caller", "hi, I was in a car accident");
+    for (let t = 0; t < 50_000; t += 5_000) await vi.advanceTimersByTimeAsync(5_000);
+    expect(h.suggestions().filter((x) => x.objectionId === "disclosure-missing")).toHaveLength(0);
+    h.dispose();
+  });
+
+  it("nudges at most once per call", async () => {
+    const h = makePipeline();
+    inject("caller", "hello");
+    for (let t = 0; t < 120_000; t += 5_000) await vi.advanceTimersByTimeAsync(5_000);
+    expect(h.suggestions().filter((x) => x.objectionId === "disclosure-missing")).toHaveLength(1);
+    h.dispose();
+  });
+});
