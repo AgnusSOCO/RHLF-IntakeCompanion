@@ -11,6 +11,16 @@ import { config } from "../config";
  * Groq, etc.).
  */
 
+/** One finalized transcript segment. `at` = wall-clock ms when the final
+ * arrived — the backbone for evidence anchoring, cross-channel timing
+ * (interruption detection), and post-call acoustic metrics. */
+export interface TranscriptEntry {
+  speaker: string;
+  text: string;
+  language?: string;
+  at?: number;
+}
+
 export interface AiAssist {
   shouldRespond: boolean;
   title: string;
@@ -109,7 +119,7 @@ Output ONLY JSON:
 Leave fields empty when not discussed. key_moments max 4, each ≤10 words. Coaching should be constructive and specific to this call.`;
 
 const USER_PAYLOAD = (
-  history: { speaker: string; text: string }[],
+  history: TranscriptEntry[],
   lastUtterance: string,
   language?: string
 ) =>
@@ -208,7 +218,7 @@ async function callLlm(
 }
 
 export async function assistWithAi(
-  history: { speaker: string; text: string }[],
+  history: TranscriptEntry[],
   lastUtterance: string,
   language?: string,
   bestPlays?: string[]
@@ -251,7 +261,7 @@ Rules:
 Output ONLY JSON: {"should_respond": true, "title": "<3-6 word label>", "response": "<answer or verbatim language>", "follow_up": "<optional next intake question>", "escalate": bool}`;
 
 export async function askAssistant(
-  history: { speaker: string; text: string }[],
+  history: TranscriptEntry[],
   question: string,
   language?: string,
   bestPlays?: string[]
@@ -289,7 +299,7 @@ export async function askAssistant(
  * Runs every ~12s on finals; cheap (small payload) and latency-independent.
  */
 export async function extractChecklist(
-  history: { speaker: string; text: string }[]
+  history: TranscriptEntry[]
 ): Promise<ChecklistResult | null> {
   if (!config.llmApiKey || history.length < 2) return null;
   const content = await callLlm(
@@ -338,7 +348,7 @@ export async function extractChecklist(
 
 /** Post-call wrap: summary + structured fields + key moments for case notes. */
 export async function summarizeCall(
-  history: { speaker: string; text: string }[]
+  history: TranscriptEntry[]
 ): Promise<CallSummary | null> {
   if (!config.llmApiKey || history.length === 0) return null;
   const content = await callLlm(

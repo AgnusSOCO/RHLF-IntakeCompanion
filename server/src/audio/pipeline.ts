@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { DeepgramLiveStream, SpeakerChannel, TranscriptResult } from "./stt";
 import { ObjectionEngine, Suggestion } from "../assist/objections";
-import { assistWithAi, askAssistant, extractChecklist, summarizeCall, CallSummary, CallFlag } from "../assist/ai";
+import { assistWithAi, askAssistant, extractChecklist, summarizeCall, CallSummary, CallFlag, TranscriptEntry } from "../assist/ai";
 import { INTAKE_CHECKLIST, ChecklistItem } from "../assist/checklist";
 import { ScriptEngine, ScriptState } from "../assist/script";
 import { computeCaseScore, flagKey, CaseScore } from "../assist/score";
@@ -62,8 +62,8 @@ export class CallPipeline {
   readonly bus = new EventEmitter();
   private streams: Record<SpeakerChannel, DeepgramLiveStream>;
   private paused = false;
-  private history: { speaker: string; text: string; language?: string }[] = [];
-  private fullTranscript: { speaker: string; text: string; language?: string }[] = [];
+  private history: TranscriptEntry[] = [];
+  private fullTranscript: TranscriptEntry[] = [];
   private aiInFlight = 0;
   private lastAiAt = 0;
   private extractedFinals = 0;
@@ -122,7 +122,12 @@ export class CallPipeline {
     this.deadAirFired = false;
     this.bus.emit("transcript", r);
     if (r.isFinal) {
-      const entry = { speaker: r.speaker, text: r.text, language: r.language };
+      const entry: TranscriptEntry = {
+        speaker: r.speaker,
+        text: r.text,
+        language: r.language,
+        at: Date.now(),
+      };
       this.history.push(entry);
       if (this.history.length > MAX_HISTORY) this.history.shift();
       this.fullTranscript.push(entry);
