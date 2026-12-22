@@ -1,8 +1,23 @@
-# RHLF Live Intake Assistant — Proof of Concept
+# RHLF Live Intake Assistant
 
-Live agent-assist for Richard Harris Law Firm's intake team: transcribes
-RingEX calls in near-real-time (English + Spanish) and surfaces firm-approved
-objection responses beside the native RingCentral Windows app.
+Live conversion intelligence for Richard Harris Law Firm's intake team:
+transcribes RingEX calls in near-real-time (English + Spanish), coaches the
+agent toward a signed retainer on the first call, guards compliance in
+milliseconds, and grades every call automatically after hangup.
+
+Three layers:
+
+- **During the call** — transcription, firm-approved objection responses,
+  instant risk flags, compliance guardrails (fee quotes, outcome promises,
+  case valuations, legal conclusions — bilingual), close prompts when the
+  caller is ready, multi-passenger scan, TCPA consent tracking.
+- **After the call** — AI summary + structured fields, auto-QA scorecard with
+  hard compliance gates, conversation metrics (talk ratio, dead air,
+  interruptions), outcome classification, and a TCPA-safe follow-up cadence —
+  every claim anchored to verbatim transcript evidence.
+- **Supervisor surface** — live fleet monitoring, whisper coaching, a ranked
+  QA review queue with transcript-anchored drilldowns, and raise-hand alerts
+  from agents mid-call.
 
 ## Architecture
 
@@ -63,12 +78,15 @@ Deployed to Railway (`railway up` from `server/`). Env vars on the service:
   distinct identity for history, dispositions, and dashboard attribution.
 - `DATABASE_URL` — Postgres connection string (Railway Postgres plugin auto-provides it via `${{Postgres.DATABASE_URL}}`). Persists agents, call records, transcripts, summaries, coverage and feedback across deploys. Without it the service runs in-memory only.
 - `ADMIN_TOKEN` — gates the admin surface for supervisor monitoring / dashboards
-  (e.g. the rhlf-ai dashboard):
+  (dev default `dev-admin` with a boot warning — set it in production).
+  The built-in supervisor console lives at `/ui/?admin=<ADMIN_TOKEN>`. API:
   - `GET /api/agents` — live fleet snapshot + stored agents (name, companion connected, UI clients, active call, paused)
   - `GET /api/calls?limit=N` — recent call records: duration, segment/suggestion counts, feedback tallies, intake coverage, post-call AI summary + fields + coaching note
   - `GET /api/performance` — per-agent aggregates (calls, avg duration, suggestions, helpful %, avg intake coverage)
   - `wss://…/admin?token=…` — every agent event (transcripts, suggestions, checklist, flags, call lifecycle) tagged with `extensionId`
 - `DEV_EVENTS=1` — enables `POST /dev/call-event` for testing without RingCentral; unset when real RC credentials are wired
+- `DG_ENDPOINTING` — Deepgram endpointing in ms (default 300; Deepgram recommends 100 for code-switched EN/ES streams)
+- `DISCLOSURE_NUDGE=1` — opt-in live recording-disclosure nudge (most firms disclose in the IVR; the call record always tracks disclosure either way)
 - `PUBLIC_URL` + `RC_*` — needed for real RingEX telephony events
 
 Local dev:
@@ -108,15 +126,62 @@ Agent-facing endpoint: `GET /api/history?extensionId=&token=&from=<ms>&to=<ms>&q
 - Live flags — medical emergency, already-represented, minor involved, DNC
   requests, recorded-statement admissions, uninsured/hit-and-run, and similar
   signals surface as chips while the caller is still speaking.
+- Compliance guardrails — deterministic bilingual scanning of everything the
+  AGENT says: fee quotes, outcome promises, case valuations, statute-of-
+  limitations answers and legal conclusions warn in milliseconds (severity
+  violation/urgent/caution) with corrective playbook phrasing. Zero-dollar /
+  contingency education stays clean by design.
+- Close prompts — buying-signal detection + intake coverage + call temperature
+  drive either/or channel-choice close suggestions ("would text or email be
+  easier?"). Hard gates: never before minute 3, never during emergencies or
+  complaints, never after the agent already asked, max 2 per call with
+  cooldowns. Multi-passenger scan prompts once for MVA intakes.
+- TCPA consent tracking — latest signal wins, opt-outs override consent and
+  can never be reverted by AI extraction.
+- Recording-disclosure detection — the call record tracks whether disclosure
+  was given; `DISCLOSURE_NUDGE=1` enables a live one-time nudge after 45s.
 - Intake checklist — 11 standard PI fields fill in as they're covered; the
-  first uncovered field surfaces a suggested question to ask next.
+  first uncovered field surfaces a suggested question to ask next. Agents can
+  correct any lead-sheet field inline — corrections are server-authoritative
+  (`POST /api/field`) and override later AI extraction.
+- Raise hand — one click (`POST /api/raise-hand`) alerts supervisors on the
+  admin channel mid-crisis; no confirm dialog by design.
 - Repeat-caller detection — the call banner shows "Called Nx before" when the
   number has prior records.
 - Post-call — AI summary, structured fields, key moments, and a coaching note,
   all persisted and shown to the agent plus the dashboard.
 - Dispositions — after the call the agent picks an outcome (Signed / Call back /
-  Attorney review / Not qualified / Spam) via `POST /api/disposition`; feeds the
-  dashboard outcomes funnel.
+  Attorney review / Not qualified / Spam) via `POST /api/disposition`; the
+  auto-classified outcome is highlighted as a suggestion, never a selection.
+  Feeds the dashboard outcomes funnel.
+
+### Post-call intelligence (automatic, every call)
+
+Computed in the pipeline at finalize — 100% of calls, not a sampled audit:
+
+- **Auto-QA scorecard** — weighted dimensions (compliance, discovery,
+  empathy, conversion, process) with hard gates that auto-fail regardless of points:
+  outcome promises, fee quotes, case valuations, legal conclusions. Every
+  finding carries timestamped verbatim evidence. Outcome pass/review/fail.
+- **Conversation metrics** — caller/agent talk ratio, response latency, dead
+  air, interruptions, unanswered caller moments, speaking pace.
+- **Outcome classification** — consultation-booked / needs-followup /
+  not-qualified / spam / existing-client / dropped-unknown / incomplete, with
+  confidence and reasons. Suggests the agent's disposition pick.
+- **Follow-up cadence** — channel-aware, TCPA-safe attempt plan (text only
+  where consent was captured, opt-outs hard-stop everything) with stop
+  conditions, all evidence-anchored.
+- **Conversion record** — asks made, close prompts shown, buying signals,
+  violations, disclosure state — persisted per call for analytics.
+
+### Supervisor console
+
+`/ui/?admin=<ADMIN_TOKEN>` — QA review queue ranked by urgency (gate failures
+first, then missed closes, then review/low scores), outcome-strip counts, and
+per-call drilldowns: scorecard with evidence quotes, transcript, conversion
+signals, conversation metrics, follow-up plan. The queue surfaces automatically:
+gate fails, buying-signal-but-no-ask calls, low coverage, alert flags,
+unhelpful suggestions, missing dispositions.
 
 ### Windows companion
 
