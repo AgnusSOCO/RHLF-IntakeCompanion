@@ -61,7 +61,7 @@ export class DeepgramLiveStream {
       sample_rate: "16000",
       channels: "1",
       interim_results: "true",
-      endpointing: "300",
+      endpointing: config.dgEndpointing,
       utterance_end_ms: "1500",
       vad_events: "true",
       smart_format: "true",

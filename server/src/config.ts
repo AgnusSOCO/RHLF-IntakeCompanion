@@ -32,6 +32,10 @@ export const config = {
   deepgramApiKey: env("DEEPGRAM_API_KEY"),
   dgModel: env("DG_MODEL", "nova-3"),
   dgLanguage: env("DG_LANGUAGE", "multi"),
+  /** Deepgram endpointing (ms of silence before a final). Deepgram officially
+      recommends 100 for code-switched multilingual streams; 300 gives fewer,
+      longer segments. Tune per deployment — DG_ENDPOINTING=100 when in doubt. */
+  dgEndpointing: env("DG_ENDPOINTING", "300"),
   // AI assist. Optional — without a key, the deterministic playbook matcher
   // still runs. LLM_PROVIDER: "anthropic" | "openai" (any OpenAI-compatible
   // endpoint works for "openai", e.g. Groq).
