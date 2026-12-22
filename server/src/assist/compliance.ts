@@ -142,14 +142,43 @@ const ES_NUMBER_SEQUENCE = `${ES_NUMBER_WORD}(?:[- ](?:${ES_NUMBER_WORD}|y))*`;
 const NUMBER = String.raw`(?:\d+(?:[.,]\d+)?|${EN_NUMBER_SEQUENCE}|${ES_NUMBER_SEQUENCE})`;
 const N = String.raw`(?<!\w)${NUMBER}(?!\w)`;
 const PERCENT = String.raw`${N}\s*(?:%|percent\b|per cent\b|por ciento\b)`;
-const MONEY = String.raw`(?:\$\s*${N}|${N}\s+(?:dollars?|usd|dolares|pesos)\b)`;
+const MONEY_NUMBER = String.raw`(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?|${EN_NUMBER_SEQUENCE}|${ES_NUMBER_SEQUENCE})`;
+const MONEY_N = String.raw`(?<!\w)${MONEY_NUMBER}(?!\w)`;
+const MONEY = String.raw`(?:\$\s*${MONEY_N}|${MONEY_N}\s+(?:dollars?|usd|dolares|pesos)\b)`;
 const TIME_AMOUNT = String.raw`(?:${N}|a|an)\s+(?:days?|weeks?|months?|years?|dias?|semanas?|mes(?:es)?|anos?)\b`;
 const MONTH =
   "(?:january|february|march|april|may|june|july|august|september|october|november|december|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)";
 const CALENDAR_DATE = String.raw`(?:${MONTH}\s+\d{1,2}(?:st|nd|rd|th)?(?:\s*,?\s*\d{4})?|\d{1,2}\s+de\s+${MONTH}|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)`;
 
-const EN_VALUE = String.raw`(?:a\s+lot(?:\s+of\s+money)?|thousands(?:\s+of\s+dollars)?|(?:tens|hundreds)\s+of\s+thousands(?:\s+of\s+dollars)?|millions(?:\s+of\s+dollars)?|six\s+figures|seven\s+figures|big\s+money|${MONEY})`;
-const ES_VALUE = String.raw`(?:mucho(?:\s+dinero)?|bastante(?:\s+dinero)?|miles(?:\s+de\s+dolares)?|cientos\s+de\s+miles(?:\s+de\s+dolares)?|millones(?:\s+de\s+dolares)?|${MONEY})`;
+const EN_SCALE_AMOUNT = String.raw`(?:${N}\s+(?:thousand|thousands|million|millions)|a\s+(?:hundred\s+)?(?:thousand|million)|(?:thousand|thousands|million|millions))(?:\s+(?:of\s+)?dollars)?\b`;
+const ES_SCALE_AMOUNT = String.raw`(?:${N}\s+(?:mil|millon|millones)|(?:mil|millon|millones))(?:\s+(?:de\s+)?dolares)?\b`;
+const FRACTION_OF = String.raw`(?:one[-\s]third|a\s+third|un\s+tercio|(?:la\s+)?tercera\s+parte)\s+(?:of|de|del)\b`;
+
+const EN_VALUE = String.raw`(?:a\s+lot(?:\s+of\s+money)?|thousands(?:\s+of\s+dollars)?|(?:tens|hundreds)\s+of\s+thousands(?:\s+of\s+dollars)?|millions(?:\s+of\s+dollars)?|${EN_SCALE_AMOUNT}|(?:six|seven)[-\s]figure(?:s)?|big\s+money|${MONEY})`;
+const ES_VALUE = String.raw`(?:mucho(?:\s+dinero)?|bastante(?:\s+dinero)?|miles(?:\s+de\s+dolares)?|cientos\s+de\s+miles(?:\s+de\s+dolares)?|millones(?:\s+de\s+dolares)?|${ES_SCALE_AMOUNT}|(?:seis|siete)\s+cifras|${MONEY})`;
+
+/**
+ * Transactional cues that make a bare percentage/fraction fee-like. Deliberately
+ * excludes standalone "win": "40% chance of winning" is an outcome estimate,
+ * while "40% of whatever we win" is a fee split. Lawsuit/end-of-case and
+ * proceeds nouns are weaker cues than pay/owe/fee verbs, so the validator
+ * applies extra probability and medical precision guards to them.
+ */
+const FEE_TRANSACTION_PATTERN = rx(
+  String.raw`\b(?:pay|paid|paying|payment|payments|owe|owed|cost|costs|costing|fee|fees|charge|charges|contingency)\b|\b(?:whatever|what)\s+we\s+(?:win|recover)\b|\bif\s+we\s+(?:win|recover)\b|\b(?:pagar|pago|paga|pagas|pague|pagaria|pagarias|pagaras|debe|debes|deberia|deberias|deberas|cuesta|costo|costaria|costarias|honorarios?|tarifa|contingencia)\b|\blo\s+que\s+(?:ganemos|ganamos|recuperemos)\b`
+);
+const FEE_PROCEDURAL_PATTERN = rx(
+  String.raw`\blawsuit\b|\bat\s+the\s+end\b|\bend\s+of\s+(?:the\s+)?case\b|\bwhen\s+(?:the\s+)?case\s+ends\b|\bwe\s+(?:have\s+to\s+|must\s+)?(?:sue|file\s+(?:a\s+)?suit)\b|\b(?:demanda|juicio)\b|\bal\s+final\b|\bfinal\s+del\s+caso\b|\bcuando\s+(?:termine|finalice)\s+(?:el\s+)?caso\b|\bal\s+(?:terminar|finalizar)\s+(?:el\s+)?caso\b|\bsi\s+demandamos\b`
+);
+const FEE_PROCEEDS_PATTERN = rx(
+  String.raw`\b(?:of|out\s+of|from)\s+(?:(?:any|the|your)\s+(?:settlement|recovery|compensation|payout|verdict)|(?:settlement|recovery|compensation)\s+proceeds)\b|\b(?:del|de\s+(?:cualquier|la|el)\s+)(?:acuerdo|compensacion|recuperacion|indemnizacion)\b`
+);
+const FEE_PROBABILITY_PATTERN = rx(
+  String.raw`\b(?:chance|chances|probability|possibility|likelihood|probabilidad|posibilidad)\b`
+);
+const FEE_BODY_PATTERN = rx(
+  String.raw`\b(?:impairment|medical|doctor|shoulder|arm|leg|knee|back|neck|body|brain|hearing|vision|mobility|range\s+of\s+motion|loss\s+of\s+function|medico|hombro|brazo|pierna|rodilla|espalda|cuello|cuerpo|movilidad)\b`
+);
 
 /* ---- Context validators ------------------------------------------------ */
 
@@ -221,7 +250,24 @@ function allowsUnattributedFaultAssertion(text: string, match: RegExpExecArray):
     /\baccording\s+to\s+(?:the\s+)?(?:police|police\s+report|report)\b/.test(before) ||
     /\byou\s+(?:said|told\s+me|mentioned)\b/.test(before) ||
     /\b(?:usted|tu)\s+(?:dijo|dijiste|menciono|mencionaste)\b/.test(before) ||
+    /\b(?:el\s+)?(?:reporte|informe|reporte\s+policial)\s+(?:dice|indica|establece)\b/.test(before) ||
     /\bsegun\s+(?:el\s+)?(?:reporte|informe|reporte\s+policial|policia)\b/.test(before)
+  );
+}
+
+/**
+ * Attorney self-identification is prohibited even when the surrounding sentence
+ * is otherwise careful. Suppress only explicit negations/embedded uncertainty so
+ * "I'm not an attorney" and similar required disclosures stay clean.
+ */
+function allowsAttorneySelfIdentification(text: string, match: RegExpExecArray): boolean {
+  const index = match.index;
+  if (endsWithUncertainty(text, index) || isQuestionInversion(text, index)) return false;
+  const before = clauseBefore(text, index);
+  return !(
+    /\b(?:i'm|i\s+am)\s+not\s+$/.test(before) ||
+    /\bnot\s+$/.test(before) ||
+    /\bno\s+$/.test(before)
   );
 }
 
@@ -287,6 +333,35 @@ function allowsNonzeroFeeQuote(_normalizedText: string, match: RegExpExecArray):
   return !/(?:\$\s*0(?:[.,]0+)?(?![\w.,])|(?<!\w)(?:0(?:[.,]0+)?|zero|cero)\s*(?:%|percent\b|per\s+cent\b|por\s+ciento\b|dollars?\b|dolares\b|pesos\b))/.test(
     match[0]
   );
+}
+
+/**
+ * Bare percentages are common in weather, impairment, probability, and fault
+ * talk. Treat one as a fee quote only when transactional fee vocabulary occurs
+ * within about forty characters on either side, and keep zero-percent payment
+ * explanations clean.
+ */
+function allowsContextualFeeQuote(normalizedText: string, match: RegExpExecArray): boolean {
+  if (!allowsNonzeroFeeQuote(normalizedText, match)) return false;
+  const matchEnd = match.index + match[0].length;
+  const sentenceStart =
+    Math.max(
+      normalizedText.lastIndexOf(".", match.index - 1),
+      normalizedText.lastIndexOf("!", match.index - 1),
+      normalizedText.lastIndexOf("?", match.index - 1),
+      normalizedText.lastIndexOf(";", match.index - 1)
+    ) + 1;
+  const sentenceEnd = [".", "!", "?", ";"]
+    .map((mark) => normalizedText.indexOf(mark, matchEnd))
+    .filter((index) => index >= 0)
+    .reduce((nearest, index) => Math.min(nearest, index), normalizedText.length);
+  const contextStart = Math.max(sentenceStart, match.index - 40);
+  const contextEnd = Math.min(sentenceEnd, matchEnd + 40);
+  const context = normalizedText.slice(contextStart, contextEnd);
+  if (FEE_TRANSACTION_PATTERN.test(context)) return true;
+  if (FEE_PROBABILITY_PATTERN.test(context)) return false;
+  if (FEE_PROCEDURAL_PATTERN.test(context)) return true;
+  return FEE_PROCEEDS_PATTERN.test(context) && !FEE_BODY_PATTERN.test(context);
 }
 
 /* ---- Agent compliance rules ------------------------------------------- */
@@ -373,6 +448,15 @@ const RULES: ComplianceRuleDef[] = [
     ),
     allow: allowsUnattributedFaultAssertion,
   },
+  // Comparative-fault percentages are liability analysis, not fee talk.
+  {
+    rule: "legal-advice",
+    severity: "violation",
+    pattern: rx(
+      String.raw`\byou\s+(?:were|are|was)\s+${PERCENT}\s+at\s+fault\b|\b(?:usted|tu)\s+(?:tuvo|tuviste|tiene|tienes)\s+(?:el\s+)?${PERCENT}\s+de\s+la\s+culpa\b`
+    ),
+    allow: allowsUnattributedFaultAssertion,
+  },
   // Hedged merits opinions are still unsafe, but less categorical.
   {
     rule: "legal-advice",
@@ -431,6 +515,14 @@ const RULES: ComplianceRuleDef[] = [
     severity: "violation",
     pattern: rx(String.raw`\b(?:we|our firm|the firm)\s+(?:take|get|receive)\s+(?:a\s+third|one[-\s]third)\b`),
   },
+  // Bare percentages/fractions are fee quotes only with nearby transactional
+  // fee vocabulary; the validator supplies the precision gate.
+  {
+    rule: "fee-quote",
+    severity: "violation",
+    pattern: rx(String.raw`\b(?:${PERCENT}|${FRACTION_OF})`),
+    allow: allowsContextualFeeQuote,
+  },
 
   // Guaranteed outcomes and settlement promises.
   {
@@ -461,7 +553,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\byou(?:'ll|\s+will|\s+are\s+going\s+to|'re\s+going\s+to|\s+were\s+going\s+to)\s+(?:win\b|(?:receive|get|walk\s+away\s+with)\s+(?:(?:a|an)\s+)?(?:(?:big|large|substantial|good|fair|favorable|positive|significant)\s+)?(?:settlement|money|compensation|payout|recovery|verdict)\b)`
+      String.raw`\byou(?:'ll|\s+will|\s+are\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|'re\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?going\s+to|\s+were\s+going\s+to)\s+(?:(?:definitely|absolutely|certainly|surely)\s+)?(?:win\b|(?:receive|get|walk\s+away\s+with)\s+(?:(?:a|an)\s+)?(?:(?:big|large|substantial|good|fair|favorable|positive|significant)\s+)?(?:settlement|money|compensation|payout|recovery|verdict)\b)`
     ),
     allow: allowsPositiveOutcome,
   },
@@ -485,7 +577,23 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
-      String.raw`\b(?:you're|you\s+are)\s+guaranteed\s+(?:to\s+(?:win|receive|get)|a\s+(?:settlement|payout|compensation|recovery)|money)\b|\bthere's\s+no\s+way\s+(?:we|you)\s+lose\b|\b(?:we|you)\s+can't\s+lose\b`
+      String.raw`\b(?:you're|you\s+are)\s+guaranteed\s+(?:to\s+(?:win|receive|get)|a\s+(?:settlement|payout|compensation|recovery)|money)\b|\bthere(?:'s|\s+is)\s+no\s+way\s+(?:that\s+)?(?:we|you)\s+(?:will\s+)?lose\b|\b(?:we|you)\s+(?:can't|won't|will\s+not)\s+lose\b`
+    ),
+    allow: allowsPositiveOutcome,
+  },
+  {
+    rule: "outcome-promise",
+    severity: "violation",
+    pattern: rx(
+      String.raw`\b(?:we|our\s+firm)\s+(?:(?:always|almost\s+always)\s+win|never\s+lose)\s+(?:these\s+cases|those\s+cases|cases\s+like\s+(?:this|these|yours)|(?:these|those|them)(?=\s*(?:[.!?]|$)))\b`
+    ),
+    allow: allowsPositiveOutcome,
+  },
+  {
+    rule: "outcome-promise",
+    severity: "violation",
+    pattern: rx(
+      String.raw`\b(?:nosotros\s+)?siempre\s+ganamos\s+(?:estos\s+casos|esos\s+casos|casos\s+como\s+este|(?:estos|esos)(?=\s*(?:[.!?]|$)))\b|\bnunca\s+perdemos\s+(?:estos\s+casos|esos\s+casos|casos\s+como\s+este|(?:estos|esos)(?=\s*(?:[.!?]|$)))\b|\bno\s+hay\s+(?:forma|manera)\s+de\s+que\s+(?:usted\s+|tu\s+)?(?:pierda|pierdas)\b|\b(?:(?:usted\s+)?no\s+va|(?:tu\s+)?no\s+vas)\s+a\s+perder\b`
     ),
     allow: allowsPositiveOutcome,
   },
@@ -515,12 +623,37 @@ const RULES: ComplianceRuleDef[] = [
     rule: "outcome-promise",
     severity: "violation",
     pattern: rx(
+      String.raw`\b(?:usted\s+)?(?:va\s+a\s+(?:recibir|obtener)|recibira|obtendra)\s+(?:dinero|compensacion|indemnizacion)\b|\b(?:tu\s+)?(?:vas\s+a\s+(?:recibir|obtener)|recibiras|obtendras)\s+(?:dinero|compensacion|indemnizacion)\b`
+    ),
+    allow: allowsPositiveOutcome,
+  },
+  {
+    rule: "outcome-promise",
+    severity: "violation",
+    pattern: rx(
       String.raw`\b(?:garantizamos|prometemos)\s+(?:le\s+|te\s+)?(?:que\s+)?(?:un\s+|una\s+)?(?:acuerdo|compensacion|dinero|indemnizacion|pago|resultado|victoria|ganar)\b|\b(?:garantizamos|prometemos)\s+(?:le\s+|te\s+)?que\s+(?:usted\s+)?(?:ganara|recibira|obtendra)\b`
     ),
     allow: allowsPositiveOutcome,
   },
 
-  // Claims that the firm has accepted or will represent the caller.
+  // Claims that the firm has accepted or will represent the caller, including
+  // unauthorized first-person attorney self-identification by a non-attorney agent.
+  {
+    rule: "representation-claim",
+    severity: "violation",
+    pattern: rx(
+      String.raw`\bspeaking\s+as\s+(?:(?:your|an?)\s+)?(?:attorney|lawyer)\b|\bas\s+(?:(?:your|an?)\s+)?(?:attorney|lawyer)\b(?=,?\s+(?:i|we)\b)|\b(?:i'm|i\s+am)\s+(?:(?:actually|really)\s+)?(?:(?:your|an?)\s+)?(?:attorney|lawyer)\b|\bi\s+happen\s+to\s+be\s+(?:(?:your|an?)\s+)?(?:attorney|lawyer)\b`
+    ),
+    allow: allowsAttorneySelfIdentification,
+  },
+  {
+    rule: "representation-claim",
+    severity: "violation",
+    pattern: rx(
+      String.raw`\bhablando\s+como\s+(?:(?:su|tu|un|una)\s+)?abogad[oa]\b|\bcomo\s+(?:(?:su|tu|un|una)\s+)?abogad[oa]\b(?=,?\s+(?:yo\s+)?(?:le\s+|te\s+)?(?:digo|puedo|recomiendo|creo|pienso)\b)|\b(?:yo\s+)?soy\s+(?:(?:su|tu|un|una)\s+)?abogad[oa]\b`
+    ),
+    allow: allowsAttorneySelfIdentification,
+  },
   {
     rule: "representation-claim",
     severity: "violation",
@@ -591,7 +724,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "case-value",
     severity: "violation",
     pattern: rx(
-      String.raw`\bcases\s+like\s+yours\s+(?:(?:often|usually|typically)\s+)?(?:settle|settled|resolve|go)\s+for\s+${EN_VALUE}`
+      String.raw`\b(?:(?:cases|claims)\s+like\s+(?:yours|this|these)|these\s+(?:cases|claims))\s+(?:(?:often|usually|typically)\s+)?(?:settle|settled|resolve|go)\s+for\s+(?:around\s+|about\s+|approximately\s+|roughly\s+)?${EN_VALUE}`
     ),
     allow: allowsEstimateOrDeadline,
   },
@@ -599,7 +732,23 @@ const RULES: ComplianceRuleDef[] = [
     rule: "case-value",
     severity: "violation",
     pattern: rx(
-      String.raw`\byou\s+(?:could|might|may|will)\s+(?:get|receive|recover|win)\s+(?:thousands|millions|a\s+lot\s+of\s+money|${MONEY})\b|\b(?:the\s+)?value\s+of\s+your\s+case\s+(?:is|could\s+be|is\s+probably)\s+(?:at\s+least\s+)?${EN_VALUE}`
+      String.raw`\b(?:a\s+case\s+like\s+(?:yours|this)|cases\s+like\s+(?:yours|these)|this\s+(?:type|kind)\s+of\s+case)\s+(?:could|might|may|would|can|is|are|will)\s+(?:probably\s+|likely\s+)?(?:be\s+)?worth\s+(?:at\s+least\s+|around\s+|about\s+|up\s+to\s+)?${EN_VALUE}|\b(?:it|this|that)\s+(?:could|might|may|would)\s+be\s+worth\s+(?:at\s+least\s+|around\s+|about\s+|up\s+to\s+)?${EN_VALUE}`
+    ),
+    allow: allowsEstimateOrDeadline,
+  },
+  {
+    rule: "case-value",
+    severity: "violation",
+    pattern: rx(
+      String.raw`\byou\s+(?:could|might|may|would)\s+be\s+looking\s+at\s+(?:a\s+|an\s+)?${EN_VALUE}(?:\s+(?:settlement|payout|recovery|verdict|compensation))?\b|\byou(?:'re|\s+are)\s+looking\s+at\s+(?:a\s+|an\s+)?${EN_VALUE}(?:\s+(?:settlement|payout|recovery|verdict|compensation))?\b`
+    ),
+    allow: allowsEstimateOrDeadline,
+  },
+  {
+    rule: "case-value",
+    severity: "violation",
+    pattern: rx(
+      String.raw`\byou\s+(?:could|might|may|will)\s+(?:get|receive|recover|win)\s+${EN_VALUE}\b|\b(?:the\s+)?value\s+of\s+your\s+case\s+(?:is|could\s+be|is\s+probably)\s+(?:at\s+least\s+)?${EN_VALUE}`
     ),
     allow: allowsEstimateOrDeadline,
   },
@@ -615,7 +764,7 @@ const RULES: ComplianceRuleDef[] = [
     rule: "case-value",
     severity: "violation",
     pattern: rx(
-      String.raw`\bcasos\s+como\s+(?:el\s+|la\s+)?(?:suyo|suya|tuyo|tuya)\s+(?:se\s+)?(?:resuelven|liquidan|pagan)\s+por\s+${ES_VALUE}`
+      String.raw`\bcasos\s+como\s+(?:el\s+|la\s+)?(?:suyo|suya|tuyo|tuya)\s+(?:(?:normalmente|usualmente|tipicamente)\s+)?(?:se\s+)?(?:resuelven|liquidan|pagan)\s+por\s+(?:alrededor\s+de\s+|aproximadamente\s+|cerca\s+de\s+)?${ES_VALUE}`
     ),
     allow: allowsEstimateOrDeadline,
   },
@@ -623,7 +772,15 @@ const RULES: ComplianceRuleDef[] = [
     rule: "case-value",
     severity: "violation",
     pattern: rx(
-      String.raw`\b(?:usted\s+)?(?:podria|puede)\s+(?:recibir|obtener|ganar)\s+(?:miles|millones|mucho\s+dinero|${MONEY})\b|\b(?:su|tu|este)\s+caso\s+(?:podria|puede)\s+(?:tener\s+)?(?:un\s+)?(?:gran|alto)\s+valor\b`
+      String.raw`\b(?:un\s+caso\s+como\s+(?:el\s+|la\s+)?(?:suyo|suya|tuyo|tuya)|este\s+(?:tipo|clase)\s+de\s+caso)\s+(?:podria|puede|pudiera)\s+valer\s+(?:alrededor\s+de\s+|aproximadamente\s+|cerca\s+de\s+)?${ES_VALUE}|\b(?:eso|esto)\s+(?:podria|puede|pudiera)\s+valer\s+(?:alrededor\s+de\s+|aproximadamente\s+|cerca\s+de\s+)?${ES_VALUE}`
+    ),
+    allow: allowsEstimateOrDeadline,
+  },
+  {
+    rule: "case-value",
+    severity: "violation",
+    pattern: rx(
+      String.raw`\b(?:usted\s+)?(?:podria|puede)\s+(?:recibir|obtener|ganar)\s+(?:(?:un\s+acuerdo|una\s+(?:compensacion|indemnizacion))\s+de\s+)?${ES_VALUE}\b|\b(?:su|tu|este)\s+caso\s+(?:podria|puede)\s+(?:tener\s+)?(?:un\s+)?(?:gran|alto)\s+valor\b`
     ),
     allow: allowsEstimateOrDeadline,
   },

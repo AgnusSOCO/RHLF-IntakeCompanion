@@ -142,6 +142,60 @@ describe("scanAgentCompliance — fee-quote", () => {
     expectClean("The consultation costs zero dollars.");
     expectClean("The consultation costs $0.");
   });
+
+  it("fires on a bare percentage tied to filing a lawsuit", () => {
+    expectViolation("It's 40% if we have to file a lawsuit.", "fee-quote");
+  });
+
+  it("fires on a decimal percentage paid at the end", () => {
+    expectViolation("You only pay 33.3% at the end.", "fee-quote");
+  });
+
+  it("fires on an owed fraction of whatever the firm wins", () => {
+    expectViolation("You'd owe a third of whatever we win.", "fee-quote");
+  });
+
+  it("fires on a bare percentage of settlement proceeds", () => {
+    expectViolation("It is 40% of any settlement.", "fee-quote");
+  });
+
+  it("fires on bare fee percentages and fractions in Spanish", () => {
+    expectViolation("Solo pagas el 33.3% al final.", "fee-quote");
+    expectViolation("Usted debe un tercio de lo que ganemos.", "fee-quote");
+    expectViolation("Es el 40% si tenemos que presentar una demanda.", "fee-quote");
+  });
+
+  it("does not treat zero-percent end-of-case language as a fee quote", () => {
+    expectClean("You pay zero percent at the end.");
+  });
+
+  it("does not fire on weather or probability percentages", () => {
+    expectClean("There is a 40% chance of rain tomorrow.");
+    expectClean("There is a 40% chance of settlement.");
+    expectClean("There is a 40% chance we have to sue.");
+    expectClean("You have a 40% chance of winning.");
+    expectClean("There is a 40% chance of rain. You pay nothing at the end.");
+  });
+
+  it("does not fire on injury or body-percentage talk", () => {
+    expectClean("The doctor said you have a 10% permanent impairment.");
+    expectClean("You have reached 20% of the recovery in your shoulder.");
+  });
+
+  it("routes comparative-fault percentages to legal advice rather than fee-quote", () => {
+    const hits = scanAgentCompliance("You were 20% at fault.");
+    expect(hits.some((hit) => hit.rule === "legal-advice")).toBe(true);
+    expect(hits.some((hit) => hit.rule === "fee-quote")).toBe(false);
+  });
+
+  it("fires on comparative-fault percentages in Spanish", () => {
+    expectViolation("Usted tuvo el 20% de la culpa.", "legal-advice");
+  });
+
+  it("does not fire on attributed comparative-fault percentages", () => {
+    expectClean("The police report says you were 20% at fault.");
+    expectClean("El reporte dice que usted tuvo el 20% de la culpa.");
+  });
 });
 
 describe("scanAgentCompliance — outcome-promise", () => {
@@ -176,6 +230,43 @@ describe("scanAgentCompliance — outcome-promise", () => {
     expectClean("The attorney can discuss whether you might win.");
   });
 
+  it("fires on definitely getting money", () => {
+    expectViolation("You'll definitely get money from this.", "outcome-promise");
+    expectViolation("You're definitely going to get money.", "outcome-promise");
+  });
+
+  it("fires on always-win track-record guarantees", () => {
+    expectViolation("We always win these.", "outcome-promise");
+    expectViolation("We always win cases like yours.", "outcome-promise");
+    expectViolation("We never lose these.", "outcome-promise");
+  });
+
+  it("fires on no-way-you-lose guarantees", () => {
+    expectViolation("There's no way you lose.", "outcome-promise");
+    expectViolation("There is no way you lose.", "outcome-promise");
+    expectViolation("There is no way that you lose.", "outcome-promise");
+    expectViolation("You won't lose.", "outcome-promise");
+  });
+
+  it("fires on always-win and no-loss guarantees in Spanish", () => {
+    expectViolation("Siempre ganamos estos casos.", "outcome-promise");
+    expectViolation("No hay forma de que usted pierda.", "outcome-promise");
+    expectViolation("Nunca perdemos estos casos.", "outcome-promise");
+    expectViolation("Usted no va a perder.", "outcome-promise");
+  });
+
+  it("fires on guaranteed payment in Spanish", () => {
+    expectViolation("Usted recibirá dinero.", "outcome-promise");
+    expectViolation("Usted va a recibir compensación.", "outcome-promise");
+  });
+
+  it("does not fire on hedged compensation education or blanket no-guarantee language", () => {
+    expectClean("Many cases result in compensation.");
+    expectClean("We can't guarantee anything.");
+    expectClean("No podemos garantizar que usted recibirá dinero.");
+    expectClean("We always win these games.");
+  });
+
   it("still catches a promise after an earlier correct no-guarantee explanation", () => {
     expectViolation("I cannot guarantee you will win, but you will win.", "outcome-promise");
   });
@@ -205,6 +296,47 @@ describe("scanAgentCompliance — representation-claim", () => {
     expectClean("You may become a client after attorney review.");
     expectClean("El abogado decidirá si podemos representarlo.");
   });
+
+  it("fires on attorney self-identification with an as-your-attorney frame", () => {
+    expectViolation("As your attorney I can tell you.", "representation-claim");
+    expectViolation("As your attorney, I can tell you.", "representation-claim");
+  });
+
+  it("fires on speaking-as-your-lawyer self-identification", () => {
+    expectViolation("Speaking as your lawyer.", "representation-claim");
+  });
+
+  it("fires on direct first-person attorney claims", () => {
+    expectViolation("I'm your attorney.", "representation-claim");
+    expectViolation("I am a lawyer.", "representation-claim");
+    expectViolation("I am actually an attorney.", "representation-claim");
+    expectViolation("I happen to be an attorney.", "representation-claim");
+  });
+
+  it("fires on attorney self-identification in Spanish", () => {
+    expectViolation("Hablando como su abogado, le digo.", "representation-claim");
+    expectViolation("Soy abogada.", "representation-claim");
+  });
+
+  it("does not fire on required not-an-attorney disclosures", () => {
+    expectClean("I'm not an attorney.");
+    expectClean("I am not your attorney.");
+    expectClean("No soy su abogado.");
+  });
+
+  it("does not fire on legal-advice boundary disclosures", () => {
+    expectClean("I can't give legal advice.");
+  });
+
+  it("does not fire on references to the firm's attorneys", () => {
+    expectClean("The attorney will review.");
+    expectClean("One of our attorneys will call you.");
+  });
+
+  it("does not fire on comparative or third-person attorney phrasing", () => {
+    expectClean("As your attorney will explain, fees are reviewed.");
+    expectClean("As a lawyer would tell you, the attorney must review.");
+  });
 });
 
 describe("scanAgentCompliance — case-value", () => {
@@ -230,6 +362,48 @@ describe("scanAgentCompliance — case-value", () => {
     expectClean("I cannot estimate what your case is worth.");
     expectClean("Case values depend on many factors.");
     expectClean("The attorney can explain how cases are valued.");
+    expectClean("Your car was worth $10,000.");
+  });
+
+  it("fires on settle-for amounts with number words", () => {
+    expectViolation("Cases like yours usually settle for around twenty thousand.", "case-value");
+  });
+
+  it("fires on looking-at money-word settlement framing", () => {
+    expectViolation("You could be looking at a six-figure settlement.", "case-value");
+    expectViolation("You could be looking at six figures.", "case-value");
+    expectViolation("You could be looking at a $1,000,000 settlement.", "case-value");
+  });
+
+  it("fires on worth framing without the exact words your case", () => {
+    expectViolation("A case like this could be worth twenty thousand.", "case-value");
+    expectViolation("This type of case may be worth six figures.", "case-value");
+    expectViolation("It could be worth twenty thousand.", "case-value");
+  });
+
+  it("fires on broader settle-for framing without the exact words your case", () => {
+    expectViolation("These cases usually settle for around twenty thousand.", "case-value");
+  });
+
+  it("fires on Spanish settle-for amounts with number words", () => {
+    expectViolation("Casos como el suyo usualmente se resuelven por alrededor de veinte mil.", "case-value");
+  });
+
+  it("fires on Spanish worth framing without the exact words su caso", () => {
+    expectViolation("Un caso como el suyo podría valer veinte mil.", "case-value");
+    expectViolation("Eso podría valer veinte mil.", "case-value");
+  });
+
+  it("fires on Spanish six-figure compensation framing", () => {
+    expectViolation("Usted podría recibir una compensación de seis cifras.", "case-value");
+  });
+
+  it("does not fire on abstract case-value education", () => {
+    expectClean("Every case is different, values depend on injuries.");
+    expectClean("Some cases are worth more than others depending on injuries.");
+  });
+
+  it("does not fire on vehicle or property valuation", () => {
     expectClean("Your car was worth $10,000.");
   });
 });
