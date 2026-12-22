@@ -72,6 +72,10 @@ server.on("upgrade", (req, socket, head) => {
 server.listen(config.port, () => {
   console.log(`[server] listening on :${config.port}`);
   console.log(`[server] agent UI: http://localhost:${config.port}/ui/?extensionId=<ext>&token=<token>`);
+  console.log(`[server] admin console: http://localhost:${config.port}/ui/?admin=<ADMIN_TOKEN>`);
+  if (config.adminToken === "dev-admin") {
+    console.warn("[server] WARNING: ADMIN_TOKEN unset — using insecure dev default. Set ADMIN_TOKEN in production.");
+  }
   if (!config.deepgramApiKey) {
     console.warn("[server] DEEPGRAM_API_KEY not set - transcription will fail");
   }

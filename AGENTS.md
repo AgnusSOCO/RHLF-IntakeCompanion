@@ -31,3 +31,19 @@ RingCentral webhook → `server/src/ringcentral/callTracker.ts` → `hub.ts` sta
 ## Swarm/orchestration notes
 - Test env vars live in `server/vitest.config.ts` (`LLM_API_KEY=test-key`, `DISCLOSURE_NUDGE=1`) because config.ts snapshots env at import time and ESM hoisting makes per-file assignments useless.
 - The pipeline test harness (tests/pipeline.test.ts) mocks stt.ts + ai.ts at module level and drives everything through injected transcript finals + fake timers — use it for any pipeline behavior test.
+
+## End-to-end simulation without telephony or API keys
+
+`DEV_EVENTS=1` enables `POST /dev/call-event` which injects RAW RingCentral
+webhook-shaped events (NOT simplified ones):
+
+```json
+{"body":{"telephonySessionId":"sim-001","parties":[
+  {"id":"p1","owner":{"extensionId":"101"},"status":{"code":"Answered"},"to":{"phoneNumber":"+17025550001"}},
+  {"id":"p2","status":{"code":"Answered"},"from":{"phoneNumber":"+17025551234"}}]}}
+```
+
+End with the same shape but agent party `status.code = "Disconnected"`.
+This drives the full chain: tracker → pipeline start → field edits → finalize →
+store. Verified round trip: `/api/field` returns 200 during a live sim call,
+409 when no call is active.

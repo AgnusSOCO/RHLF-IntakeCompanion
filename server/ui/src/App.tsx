@@ -11,6 +11,7 @@ import { HandoffButton } from "./components/HandoffButton";
 import { Header } from "./components/Header";
 import { HistoryView } from "./components/HistoryView";
 import { ScoreBar } from "./components/ScoreBar";
+import { AdminView } from "./admin/AdminView";
 import { PostCallReview } from "./components/PostCallReview";
 import { RaiseHandButton } from "./components/RaiseHandButton";
 import { ScriptPanel } from "./components/ScriptPanel";
@@ -33,6 +34,14 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 type Tab = "live" | "history";
 
 export default function App() {
+  // Supervisor console: /ui/?admin=<ADMIN_TOKEN> renders the QA queue
+  // instead of the agent workspace.
+  const adminToken = new URLSearchParams(location.search).get("admin");
+  if (adminToken) return <AdminView token={adminToken} />;
+  return <AgentApp />;
+}
+
+function AgentApp() {
   const params = new URLSearchParams(location.search);
   const extensionId = params.get("extensionId");
   const token = params.get("token");
@@ -167,19 +176,26 @@ export default function App() {
                   sessionId={state.summary.sessionId}
                   extensionId={extensionId}
                   token={token}
-                  suggested={state.analytics?.disposition.disposition}
+                  suggested={
+                    state.analytics?.sessionId === state.summary.sessionId
+                      ? state.analytics.disposition.disposition
+                      : undefined
+                  }
                 />
               </div>
             )}
-            {state.analytics && !state.call.active && (
-              <div className="mt-2">
-                <PostCallReview
-                  analytics={state.analytics}
-                  extensionId={extensionId}
-                  token={token}
-                />
-              </div>
-            )}
+            {state.analytics &&
+              state.summary &&
+              state.analytics.sessionId === state.summary.sessionId &&
+              !state.call.active && (
+                <div className="mt-2">
+                  <PostCallReview
+                    analytics={state.analytics}
+                    extensionId={extensionId}
+                    token={token}
+                  />
+                </div>
+              )}
             <div className="mt-2 flex flex-col gap-2">
               {state.cards.map((c, i) => (
                 <GuidanceCard

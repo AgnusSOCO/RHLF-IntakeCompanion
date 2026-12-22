@@ -28,7 +28,9 @@ export const config = {
   /** Per-extension tokens; falls back to shared agentToken when absent. */
   agentTokens: parseAgentTokens(),
   /** Admin/dashboard token for /api/* and /admin WS. */
-  adminToken: env("ADMIN_TOKEN"),
+  // Dev default mirrors AGENT_TOKEN=dev-token. Production MUST set ADMIN_TOKEN —
+  // the admin surface exposes fleet-wide call PII. Boot warns when defaulted.
+  adminToken: env("ADMIN_TOKEN", "dev-admin"),
   deepgramApiKey: env("DEEPGRAM_API_KEY"),
   dgModel: env("DG_MODEL", "nova-3"),
   dgLanguage: env("DG_LANGUAGE", "multi"),
