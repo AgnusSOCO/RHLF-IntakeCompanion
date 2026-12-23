@@ -1,8 +1,28 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/playfair-display";
 
 @theme {
   --font-sans: "Inter Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  /* Display serif for script questions and brand moments — echoes the
+     roman capitals of the Richard Harris wordmark. */
+  --font-display: "Playfair Display Variable", Georgia, "Times New Roman", serif;
+
+  /* Richard Harris brand: black + antique gold, sampled from the logo. */
+  --color-gold-100: #efe9da;
+  --color-gold-200: #e3d9bf;
+  --color-gold-300: #d7c692;
+  --color-gold-400: #c4b183;
+  --color-gold-500: #aa9c79;
+  --color-gold-600: #998c69;
+  --color-gold-700: #7d7254;
+  --color-gold-800: #5c5340;
+
+  /* Sidebar ink — warm near-black, not pure, so gold reads richer. */
+  --color-ink-950: #0c0b09;
+  --color-ink-900: #14130f;
+  --color-ink-800: #1e1c17;
+  --color-ink-700: #2a2721;
 }
 
 html,
@@ -168,3 +188,29 @@ body {
 .view-in {
   animation: view-in 0.2s ease-out;
 }
+
+/* guided-script */
+@keyframes guided-script-dash-complete {
+  0% {
+    transform: scaleX(0.75);
+    box-shadow: 0 0 0 0 rgb(170 156 121 / 0.55);
+  }
+  55% {
+    transform: scaleX(1.16);
+    box-shadow: 0 0 0 4px rgb(170 156 121 / 0.2);
+  }
+  100% {
+    transform: scaleX(1);
+    box-shadow: 0 0 0 7px rgb(170 156 121 / 0);
+  }
+}
+.guided-script-dash-flash {
+  transform-origin: center;
+  animation: guided-script-dash-complete 0.72s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .guided-script-dash-flash {
+    animation: none;
+  }
+}
+/* end guided-script */

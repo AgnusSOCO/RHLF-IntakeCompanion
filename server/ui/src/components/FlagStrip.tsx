@@ -9,7 +9,7 @@ import type { CallFlag } from "../lib/types";
 export function FlagStrip({ flags }: { flags: CallFlag[] }) {
   if (flags.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-b border-zinc-200 bg-white px-4 py-1.5">
+    <div className="flex flex-wrap items-center gap-1.5 pb-1.5">
       {flags.map((f, i) => (
         <span
           key={`${f.label}-${i}`}
