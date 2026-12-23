@@ -72,3 +72,277 @@ describe("ScriptEngine", () => {
     expect(late.completed).toBeGreaterThanOrEqual(early.completed);
   });
 });
+
+let branchingEngine: ScriptEngine | undefined;
+
+function visibleSectionIds(
+  incidentType: string,
+  flags: { label: string; severity: "alert" | "info" }[] = []
+): string[] {
+  branchingEngine ??= makeEngine();
+  return branchingEngine
+    .evaluate({
+      ...baseInput,
+      fields: { incident_type: incidentType },
+      flags,
+    })
+    .sections.map((s) => s.id);
+}
+
+describe("ScriptEngine case-type branching", () => {
+  const mvaPositives = [
+    "rear-ended at a red light",
+    "T-boned in the intersection",
+    "car accident",
+    "fender bender",
+    "rollover accident",
+    "choque de carro",
+    "accidente de carro",
+  ];
+  const nonMvaNegatives = [
+    "slip and fall at grocery store",
+    "dog bite",
+    "injured at work",
+    "nursing home neglect",
+    // Bare/generic accident language is ambiguous in both English and Spanish;
+    // vehicle branches need a vehicle cue rather than guessing the case type.
+    "accident",
+    "accidente de resbalón y caída",
+  ];
+
+  const branchCases: {
+    section: string;
+    positives: string[];
+    negatives: string[];
+  }[] = [
+    {
+      section: "auto_extras",
+      positives: mvaPositives,
+      negatives: nonMvaNegatives,
+    },
+    {
+      section: "passengers",
+      positives: mvaPositives,
+      negatives: nonMvaNegatives,
+    },
+    {
+      section: "truck_branch",
+      positives: [
+        "semi-truck collision",
+        "hit by an 18-wheeler",
+        "delivery truck crash",
+        "tractor-trailer accident",
+        "eighteen-wheeler crash",
+        "big-rig collision",
+      ],
+      negatives: [
+        "car accident",
+        "motorcycle crash",
+        "slip and fall at grocery store",
+        // A delivery driver can be hurt in an ordinary car or on foot; the
+        // commercial-vehicle branch needs a vehicle/carrier clue.
+        "delivery driver injury",
+      ],
+    },
+    {
+      section: "rideshare_branch",
+      positives: ["Uber passenger crash", "Lyft accident", "rideshare collision", "ride-share crash"],
+      negatives: ["car accident", "motorcycle crash", "slip and fall at grocery store"],
+    },
+    {
+      section: "hit_run_branch",
+      positives: [
+        "hit-and-run accident",
+        "hit and run collision",
+        "driver left the scene",
+        "driver fled the scene",
+        "they drove off after hitting my car",
+        "the other driver didn’t stop",
+      ],
+      negatives: ["rear-ended at a red light", "car accident", "T-boned in the intersection"],
+    },
+    {
+      section: "premises_extras",
+      positives: [
+        "slip and fall at grocery store",
+        "tripped on broken stairs at apartment complex",
+        "fell because of wet floor in casino",
+        "fall in parking lot",
+        "fell down stairs",
+        "parking lot fall",
+        "stairway fall",
+        "falling merchandise injury",
+      ],
+      negatives: ["car accident", "dog bite", "workplace injury", "nursing home neglect"],
+    },
+    {
+      section: "dog_bite_branch",
+      positives: [
+        "dog bite",
+        "attacked by neighbor's dog",
+        "bitten by a dog",
+        "animal attack",
+        "dog attacked me",
+        "pit bull attack",
+      ],
+      negatives: ["car accident", "slip and fall", "workplace injury", "nursing home neglect"],
+    },
+    {
+      section: "workplace_branch",
+      positives: [
+        "injured at work",
+        "construction site accident",
+        "on-the-job injury",
+        "workers compensation injury",
+        "warehouse accident",
+        "slip and fall at work",
+        "work-related injury",
+        "work-related car accident",
+        "hurt while working",
+        "workplace fall",
+        "machine injury",
+      ],
+      negatives: ["car accident", "dog bite", "nursing home neglect", "slip and fall at grocery store"],
+    },
+    {
+      section: "nursing_home_branch",
+      positives: [
+        "nursing home neglect",
+        "assisted living facility fall",
+        "bedsores in care facility",
+        "pressure ulcer at skilled nursing facility",
+        "nursing facility neglect",
+        "assisted-living fall",
+        "pressure wounds in care facility",
+        "bed sores in nursing home",
+        "medication mistake in care facility",
+        "elder neglect",
+      ],
+      negatives: ["car accident", "dog bite", "workplace injury", "slip and fall at grocery store"],
+    },
+    {
+      section: "wrongful_death_tone",
+      positives: [
+        "wrongful death",
+        "wrongful-death",
+        "fatal car accident",
+        "loss of life",
+        "mother died in nursing home",
+        "passed away after a fall",
+        "husband killed in crash",
+        "lost my husband in a crash",
+      ],
+      negatives: [
+        "car accident",
+        "slip and fall",
+        "dog bite",
+        "workplace injury",
+        "lost my job after the injury",
+      ],
+    },
+  ];
+
+  for (const { section, positives, negatives } of branchCases) {
+    it(`${section} triggers on realistic incident_type phrasings`, () => {
+      for (const phrase of positives) {
+        expect(
+          visibleSectionIds(phrase),
+          `${section} should be visible for "${phrase}"`
+        ).toContain(section);
+      }
+    });
+
+    it(`${section} does not trigger on unrelated incident types`, () => {
+      for (const phrase of negatives) {
+        expect(
+          visibleSectionIds(phrase),
+          `${section} should be hidden for "${phrase}"`
+        ).not.toContain(section);
+      }
+    });
+  }
+
+  it("keeps the linear MVA core ordered: opening, incident, injuries, close", () => {
+    const ids = visibleSectionIds("rear-ended at a red light");
+    for (const required of ["opening", "incident", "injuries", "close"]) {
+      expect(ids, `missing ${required}`).toContain(required);
+    }
+    expect(ids.indexOf("opening")).toBeLessThan(ids.indexOf("incident"));
+    expect(ids.indexOf("incident")).toBeLessThan(ids.indexOf("injuries"));
+    expect(ids.indexOf("injuries")).toBeLessThan(ids.indexOf("close"));
+    expect(ids.indexOf("auto_extras")).toBeGreaterThan(ids.indexOf("incident"));
+    expect(ids.indexOf("auto_extras")).toBeLessThan(ids.indexOf("injuries"));
+  });
+
+  it("shows exactly one early condolences step when death is mentioned", () => {
+    const engine = makeEngine();
+    const state = engine.evaluate({
+      ...baseInput,
+      fields: { incident_type: "fatal car accident" },
+      flags: [],
+    });
+    const ids = state.sections.map((s) => s.id);
+    const tone = state.sections.find((s) => s.id === "wrongful_death_tone");
+    expect(tone).toBeDefined();
+    expect(tone!.steps).toHaveLength(1);
+    expect(tone!.steps[0].text).toMatch(/sorry for your loss/i);
+    expect(ids.indexOf("opening")).toBeLessThan(ids.indexOf("wrongful_death_tone"));
+    expect(ids.indexOf("wrongful_death_tone")).toBeLessThan(ids.indexOf("incident"));
+  });
+
+  it("can also surface the death-tone step from a death-related flag", () => {
+    expect(
+      visibleSectionIds("car accident", [{ label: "Fatal injury reported", severity: "alert" }])
+    ).toContain("wrongful_death_tone");
+  });
+
+  it("keeps the death-tone step hidden for non-fatal incident types", () => {
+    expect(visibleSectionIds("rear-ended at a red light")).not.toContain("wrongful_death_tone");
+    expect(visibleSectionIds("slip and fall at grocery store")).not.toContain("wrongful_death_tone");
+  });
+
+  it("contains each case type's distinct evidence and qualification beats", () => {
+    const engine = makeEngine();
+    const textFor = (incidentType: string, section: string) =>
+      engine
+        .evaluate({ ...baseInput, fields: { incident_type: incidentType }, flags: [] })
+        .sections.find((s) => s.id === section)!
+        .steps.map((st) => `${st.label} ${st.text}`.toLowerCase())
+        .join(" ");
+
+    const mva = textFor("car accident", "auto_extras");
+    expect(mva).toMatch(/report or event number/);
+    expect(mva).toMatch(/color, make, model/);
+    expect(mva).toMatch(/exchange insurance/);
+    expect(mva).toMatch(/uninsured or underinsured motorist/);
+    expect(mva).toMatch(/dashcam/);
+
+    const premises = textFor("slip and fall at grocery store", "premises_extras");
+    expect(premises).toMatch(/how long/);
+    expect(premises).toMatch(/incident report/);
+    expect(premises).toMatch(/shoes/);
+    expect(premises).toMatch(/lighting/);
+    expect(premises).toMatch(/complained/);
+
+    const dog = textFor("dog bite", "dog_bite_branch");
+    expect(dog).toMatch(/owns the animal/);
+    expect(dog).toMatch(/animal control/);
+    expect(dog).toMatch(/bitten, snapped/);
+    expect(dog).toMatch(/vaccinations/);
+    expect(dog).toMatch(/secured/);
+
+    const work = textFor("injured at work", "workplace_branch");
+    expect(work).toMatch(/employer/);
+    expect(work).toMatch(/workers' compensation/);
+    expect(work).toMatch(/other than your employer/);
+    expect(work).toMatch(/admitted to the hospital/);
+    expect(work).toMatch(/coworkers/);
+
+    const nursing = textFor("nursing home neglect", "nursing_home_branch");
+    expect(nursing).toMatch(/relationship to the resident/);
+    expect(nursing).toMatch(/bedsores/);
+    expect(nursing).toMatch(/medication/);
+    expect(nursing).toMatch(/complained to the administrator/);
+    expect(nursing).toMatch(/ombudsman/);
+  });
+});

@@ -4,7 +4,9 @@
     {
       "id": "emergency",
       "title": "Emergency — escalate now",
-      "when": { "flag": "emergency|danger|hurt now|harm" },
+      "when": {
+        "flag": "emergency|danger|hurt now|harm"
+      },
       "steps": [
         {
           "id": "emergency_escalate",
@@ -17,7 +19,9 @@
     {
       "id": "represented_wrap",
       "title": "Already represented — wrap",
-      "when": { "flag": "represent" },
+      "when": {
+        "flag": "represent"
+      },
       "steps": [
         {
           "id": "represented_note",
@@ -52,6 +56,23 @@
       ]
     },
     {
+      "id": "wrongful_death_tone",
+      "title": "Death mentioned — lead with condolences",
+      "when": {
+        "flag": "wrongful\\s+death|death|fatal|died|passed\\s+away|killed|deceased",
+        "field": "incident_type",
+        "matches": "\\bwrongful\\s*[- ]?death\\b|\\bfatal(?:ity|ities|ly)?\\b|\\bdeath\\b|\\bdied\\b|\\bpassed\\s+away\\b|\\bkilled\\b|\\bdeceased\\b|\\blost\\s+(?:my|her|his|their)\\s+(?:mother|father|mom|dad|husband|wife|spouse|son|daughter|child|brother|sister|grandmother|grandfather|grandparent|loved\\s+one|family\\s+member)\\b|\\bloss\\s+of\\s+life\\b"
+      },
+      "steps": [
+        {
+          "id": "wd_condolences_first",
+          "label": "Lead with condolences",
+          "text": "I am so sorry for your loss. We can take this at your pace, and I will only ask what is needed so the attorney can understand what happened.",
+          "autoAfter": -1
+        }
+      ]
+    },
+    {
       "id": "incident",
       "title": "Incident details",
       "steps": [
@@ -69,52 +90,88 @@
         },
         {
           "id": "how_fault",
-          "label": "How it happened / fault",
-          "text": "Can you walk me through how it happened — do you know who was at fault?",
+          "label": "How it happened / contributing factors",
+          "text": "Can you walk me through how it happened, and who or what you think contributed to it?",
           "field": "how_it_happened"
         }
       ]
     },
     {
       "id": "auto_extras",
-      "title": "Vehicle accident details",
-      "when": { "field": "incident_type", "matches": "car|crash|accident|vehicle|collision|auto|truck|motorcycle|uber|lyft|rideshare|hit" },
+      "title": "Motor vehicle accident — evidence and coverage",
+      "when": {
+        "field": "incident_type",
+        "matches": "\\b(?:mva|motor\\s+vehicle|car|cars|auto|automobile|vehicle|vehicles|car\\s+accident|auto\\s+accident|crash|crashed|collision|rollover|truck|semi|18\\s*[- ]?wheeler|eighteen\\s*[- ]?wheeler|big\\s*[- ]?rig|tractor\\s*[- ]?trailer|uber|lyft|rideshare|ride\\s*[- ]?share|motorcycle|motorbike|scooter|rear\\s*[- ]?end(?:ed)?|hit\\s*[- ]?and\\s*[- ]?run|suv|pickup|van|bus|pedestrian|bicycle|cyclist|fender\\s*[- ]?bender|t\\s*[- ]?boned?|broadside(?:d)?|side\\s*[- ]?swipe(?:d)?)\\b|\\b(?:carro|carros|cami[oó]n|troca|choque|motocicleta|moto|veh[ií]culo|camioneta|autom[oó]vil)\\b"
+      },
       "steps": [
         {
           "id": "police",
-          "label": "Police report",
-          "text": "Did the police come to the scene — is there a report?",
+          "label": "Police report number/status",
+          "text": "Did the police or Highway Patrol come to the scene? If there is a report, do you have the report or event number, and do you know whether it is ready yet?",
           "field": "police_report"
         },
         {
+          "id": "vehicle_descriptions",
+          "label": "Vehicle descriptions",
+          "text": "Can you describe the vehicles involved — color, make, model, license plate or even part of the plate? If you know the other driver's name, I'll take that too.",
+          "field": "opposing_party"
+        },
+        {
+          "id": "impact_position",
+          "label": "Impact + seating position",
+          "text": "Where was your vehicle hit, and where were you sitting? Do you remember whether your seat belt was on and whether any airbags deployed?",
+          "autoAfter": 90
+        },
+        {
           "id": "insurance_auto",
-          "label": "Insurance details",
-          "text": "Do you have insurance information for yourself or the other driver?",
+          "label": "Insurance exchange completed",
+          "text": "Were you able to exchange insurance and registration information with the other driver? Which companies are involved, and do you have policy or claim numbers?",
           "field": "insurance"
+        },
+        {
+          "id": "um_uim_awareness",
+          "label": "UM/UIM awareness",
+          "text": "Do you know whether the other driver had insurance? If they did not, or if you are not sure, do you know whether your own policy includes uninsured or underinsured motorist coverage?",
+          "autoAfter": -1
+        },
+        {
+          "id": "dashcam_witnesses",
+          "label": "Dashcam / witnesses / cameras",
+          "text": "Did anyone see the crash? If so, what are their names or phone numbers? Did any vehicle have a dashcam, or were there nearby businesses, homes, or traffic cameras that might have video?",
+          "autoAfter": -1
+        },
+        {
+          "id": "photos_vehicle_location",
+          "label": "Photos + vehicle location",
+          "text": "Do you have photos of the vehicles, the scene, or your injuries? Please save the originals, and let me know where your vehicle is now in case the attorney needs it inspected.",
+          "autoAfter": 90
         }
       ]
     },
     {
       "id": "passengers",
       "title": "Other occupants — potential additional cases",
-      "when": { "field": "incident_type", "matches": "crash|auto|car|vehicle|mva|collision|accident|truck|uber|lyft|motorcycle" },
+      "when": {
+        "field": "incident_type",
+        "matches": "\\b(?:mva|motor\\s+vehicle|car|cars|auto|automobile|vehicle|vehicles|car\\s+accident|auto\\s+accident|crash|crashed|collision|rollover|truck|semi|18\\s*[- ]?wheeler|eighteen\\s*[- ]?wheeler|big\\s*[- ]?rig|tractor\\s*[- ]?trailer|uber|lyft|rideshare|ride\\s*[- ]?share|motorcycle|motorbike|scooter|rear\\s*[- ]?end(?:ed)?|hit\\s*[- ]?and\\s*[- ]?run|suv|pickup|van|bus|pedestrian|bicycle|cyclist|fender\\s*[- ]?bender|t\\s*[- ]?boned?|broadside(?:d)?|side\\s*[- ]?swipe(?:d)?)\\b|\\b(?:carro|carros|cami[oó]n|troca|choque|motocicleta|moto|veh[ií]culo|camioneta|autom[oó]vil)\\b"
+      },
       "steps": [
         {
           "id": "passengers_any",
           "label": "Anyone else in the vehicle",
-          "text": "Was anyone else in the vehicle with you — family, friends, kids? [Even a minor counts; note names and ages.]",
+          "text": "Was anyone else in the vehicle with you — family, friends, or children? Please tell me each person's name and age.",
           "autoAfter": -1
         },
         {
           "id": "passengers_injured",
           "label": "Were they injured",
-          "text": "Were they hurt as well? Have they seen a doctor? [Capture each person's injuries separately — every occupant is a separate potential case.]",
+          "text": "Were they hurt as well? Have they seen a doctor? Please tell me each person's injuries separately so I can write them down correctly.",
           "autoAfter": -1
         },
         {
           "id": "passengers_options",
           "label": "Offer them their own review",
-          "text": "Each person in the vehicle may have their own case, and they're entitled to hear their options too. Would they be open to a quick call from our team? I can take their names and numbers right now.",
+          "text": "Each person's situation can be different, so anyone else who was hurt can also ask for a free review. If they are open to it, I can take their names and numbers right now and have our team reach out.",
           "autoAfter": -1
         }
       ]
@@ -122,49 +179,55 @@
     {
       "id": "truck_branch",
       "title": "Commercial truck — evidence preservation",
-      "when": { "field": "incident_type", "matches": "truck|semi|18.?wheeler|big rig|tractor|commercial|delivery" },
+      "when": {
+        "field": "incident_type",
+        "matches": "\\b(?:truck|semi(?:\\s*[- ]?truck)?|18\\s*[- ]?wheeler|eighteen\\s*[- ]?wheeler|big\\s*[- ]?rig|tractor\\s*[- ]?trailer|box\\s+truck|commercial\\s+(?:truck|vehicle|carrier)|delivery\\s+(?:truck|van)|freightliner|carrier|dot\\s+number)\\b|\\bcami[oó]n(?:\\s+grande)?\\b"
+      },
       "steps": [
         {
           "id": "truck_company",
-          "label": "Company / DOT number",
-          "text": "Do you remember the company name on the truck, or any logos or numbers on the cab or trailer — even part of a DOT number? [Any fragment helps identify the carrier.]",
+          "label": "Company / DOT / trailer numbers",
+          "text": "Do you remember the company name on the truck, or any logos, license plates, trailer numbers, or DOT numbers — even part of one? A photo or a fragment can help identify the company.",
           "autoAfter": -1
         },
         {
           "id": "truck_driver",
-          "label": "Driver condition",
-          "text": "Did the driver say anything at the scene? Did they seem tired, impaired, or rushed — or mention how long they'd been driving or where they were headed? [Fatigue and impairment are core truck-case facts; capture exact words.]",
+          "label": "Driver condition + statements",
+          "text": "Did the driver say anything at the scene? Did they seem tired, impaired, or rushed, or mention how long they had been driving or where they were headed? Tell me exactly what you remember, even if you are not sure.",
           "autoAfter": -1
         },
         {
           "id": "truck_cargo",
           "label": "Cargo",
           "text": "Do you know what the truck was carrying — was any cargo spilled, shifted, or scattered at the scene?",
-          "autoAfter": -1
+          "autoAfter": 90
         },
         {
           "id": "truck_where_now",
           "label": "Where is the truck now",
-          "text": "Do you know where the truck is now, or whether it stayed in service? [Flag for the attorney TODAY: commercial trucks carry electronic logging and black-box data that can be overwritten, and the truck itself can be repaired — preservation letters are time-critical.]",
+          "text": "Do you know where the truck is now, or whether it stayed in service? I am noting this as time-sensitive because electronic truck records can be overwritten, and the attorney may need to ask that they be preserved.",
           "autoAfter": -1
         }
       ]
     },
     {
       "id": "rideshare_branch",
-      "title": "Rideshare (Uber/Lyft) — coverage depends on app status",
-      "when": { "field": "incident_type", "matches": "uber|lyft|rideshare" },
+      "title": "Rideshare (Uber/Lyft) — app status and records",
+      "when": {
+        "field": "incident_type",
+        "matches": "\\b(?:uber|lyft|rideshare|ride\\s*[- ]?share)\\b"
+      },
       "steps": [
         {
           "id": "rideshare_role",
           "label": "Caller's role",
-          "text": "Were you a passenger in the Uber or Lyft, were you in another vehicle, or were you a pedestrian or cyclist? [This completely changes which coverage applies — capture it precisely.]",
+          "text": "Were you a passenger in the Uber or Lyft, were you in another vehicle, or were you a pedestrian or cyclist?",
           "autoAfter": -1
         },
         {
           "id": "rideshare_appstatus",
           "label": "Driver app status",
-          "text": "As far as you know, was the rideshare driver carrying a passenger, on the way to pick someone up, or just waiting for a ride request? [Coverage levels depend entirely on the app status at the moment of the crash — capture exactly what the caller knows, even if uncertain.]",
+          "text": "As far as you know, was the rideshare driver carrying a passenger, on the way to pick someone up, waiting for a ride request, or not working at that moment? It is okay if you do not know — tell me what you remember.",
           "autoAfter": -1
         },
         {
@@ -172,68 +235,321 @@
           "label": "App records",
           "text": "Do you still have the trip in your app — a receipt, the driver's name, or a screenshot? Please don't delete the app or the trip history; that record matters.",
           "autoAfter": -1
+        },
+        {
+          "id": "rideshare_reported",
+          "label": "App / insurer communications",
+          "text": "Have you reported the crash in the app, or received messages from Uber, Lyft, or an insurance company? Please save screenshots and any claim or incident numbers.",
+          "autoAfter": 90
         }
       ]
     },
     {
       "id": "hit_run_branch",
-      "title": "Hit-and-run — UM & evidence urgency",
-      "when": { "flag": "hit.?and.?run", "field": "incident_type", "matches": "hit.?and.?run|fled|left the scene|took off" },
+      "title": "Hit-and-run — UM facts and evidence urgency",
+      "when": {
+        "flag": "hit\\s*[- ]?and\\s*[- ]?run",
+        "field": "incident_type",
+        "matches": "\\bhit\\s*[- ]?and\\s*[- ]?run\\b|\\b(?:driver|they|other\\s+(?:car|vehicle|driver))\\s+(?:fled|left\\s+the\\s+scene|took\\s+off|drove\\s+off)\\b|\\bfled\\s+the\\s+scene\\b|\\bleft\\s+the\\s+scene\\b|\\bleft\\s+without\\s+stopping\\b|\\bdid\\s+not\\s+stop\\b|\\bdidn['’]t\\s+stop\\b|\\bdrove\\s+off\\b"
+      },
       "steps": [
         {
           "id": "hnr_contact",
           "label": "Physical contact?",
-          "text": "Did the other vehicle actually make contact with yours, even lightly? [Capture yes/no precisely — physical contact can be decisive for how uninsured-motorist coverage is evaluated.]",
+          "text": "Did the other vehicle physically touch you or the vehicle you were in, even lightly? Please tell me yes, no, or if you are not sure.",
           "autoAfter": -1
         },
         {
           "id": "hnr_report",
-          "label": "Police report timing",
-          "text": "Was a police report filed — ideally within the first day? [Hit-and-run claims carry strict reporting expectations: if nothing has been filed yet and it's recent, flag it for the attorney immediately.]",
+          "label": "Police report filing",
+          "text": "Was a police report filed, and which agency took it? If this was recent and no one has reported it, please contact the police, sheriff, or Highway Patrol for that area as soon as you can and keep the report or event number.",
+          "autoAfter": -1
+        },
+        {
+          "id": "hnr_vehicle_description",
+          "label": "Fleeing vehicle description",
+          "text": "What do you remember about the other vehicle or driver — color, make, model, damage, license plate or part of the plate, and which direction they went?",
           "autoAfter": -1
         },
         {
           "id": "hnr_evidence",
           "label": "Witnesses / cameras",
-          "text": "Were there any witnesses, or cameras nearby — businesses, doorbell cameras, dashcams? [Video is often erased within days: capture exact locations so preservation requests can go out immediately.]",
+          "text": "Were there any witnesses, or cameras nearby — businesses, doorbell cameras, or dashcams? Please give me the exact locations you remember, because video can be erased quickly.",
           "autoAfter": -1
         }
       ]
     },
     {
       "id": "premises_extras",
-      "title": "Premises / slip-fall details",
-      "when": { "field": "incident_type", "matches": "slip|fall|trip|premises|store|property|dog|bite" },
+      "title": "Premises / slip-and-fall — hazard, notice, and proof",
+      "when": {
+        "field": "incident_type",
+        "matches": "\\b(?:slip(?:ped)?(?:\\s+and\\s+(?:fall|fell))?|slip\\s+and\\s+fall|trip(?:ped)?(?:\\s+and\\s+(?:fall|fell))?|trip\\s+and\\s+fall|premises|wet\\s+floor|uneven\\s+(?:floor|flooring|pavement|sidewalk)|broken\\s+(?:step|steps|stairs?|handrail)|poor\\s+lighting|falling\\s+(?:object|merchandise|debris)|fell\\s+(?:on|down|off)\\s+(?:the\\s+)?(?:stairs|stairway|steps)|fell\\s+(?:at|in|on)\\s+(?:a\\s+|an\\s+|the\\s+)?(?:store|hotel|casino|apartment|restaurant|property|parking\\s+lot|sidewalk)|fall\\s+(?:at|in|on)\\s+(?:a\\s+|an\\s+|the\\s+)?(?:store|hotel|casino|apartment|restaurant|property|parking\\s+lot|sidewalk)|(?:store|hotel|casino|apartment|restaurant|parking\\s+lot|sidewalk)\\s+(?:fall|trip|slip)|stair(?:s|way)?\\s+fall)\\b"
+      },
       "steps": [
         {
-          "id": "report_filed",
-          "label": "Incident report",
-          "text": "Did you report it to the property owner or manager? Was an incident report made?",
-          "field": "police_report"
-        },
-        {
-          "id": "witnesses",
-          "label": "Witnesses / photos",
-          "text": "Was anyone else there? Did you get photos of the scene or the hazard?",
-          "autoAfter": -1
+          "id": "premises_hazard",
+          "label": "Hazard description",
+          "text": "What exactly caused you to fall or get hurt — liquid, food, uneven flooring, broken steps, a missing handrail, poor lighting, or something else? Please describe what it looked like and exactly where it was.",
+          "field": "how_it_happened"
         },
         {
           "id": "hazard_duration",
           "label": "How long hazard existed",
-          "text": "How long do you think the hazard had been there — did it look fresh, or like it had been there a while? Had anyone complained about it before, as far as you know? [Notice is the heart of a premises case — capture details exactly.]",
+          "text": "How long do you think the hazard had been there? Did it look fresh, or dirty, dried, tracked through, or otherwise like it had been there for a while?",
           "autoAfter": -1
+        },
+        {
+          "id": "premises_source",
+          "label": "How hazard got there",
+          "text": "Do you know how the hazard got there? Did an employee or the property owner cause it, or did you see anyone else spill, drop, or create it?",
+          "autoAfter": 90
+        },
+        {
+          "id": "premises_prior_complaints",
+          "label": "Prior complaints / incidents",
+          "text": "As far as you know, had anyone complained about that area or been hurt there before? Did you overhear employees mention prior problems?",
+          "autoAfter": -1
+        },
+        {
+          "id": "report_filed",
+          "label": "Incident report with property",
+          "text": "Did you report it to a manager, employee, property owner, or security? Was an incident report written, and do you have a copy or the name of the person who took it?",
+          "field": "police_report"
+        },
+        {
+          "id": "premises_photos",
+          "label": "Photos / video",
+          "text": "Did you or anyone with you take photos or video of the hazard, the area, warning signs, or your injuries? Please save the originals and note who took them.",
+          "autoAfter": -1
+        },
+        {
+          "id": "witnesses",
+          "label": "Witnesses",
+          "text": "Who saw you fall or saw the hazard before or afterward? If you have names or contact information, I will take those details.",
+          "autoAfter": -1
+        },
+        {
+          "id": "premises_footwear",
+          "label": "Footwear preserved",
+          "text": "What shoes were you wearing, and do you still have them? Please keep them in the same condition without cleaning or repairing them.",
+          "autoAfter": 90
+        },
+        {
+          "id": "premises_lighting",
+          "label": "Lighting + warnings",
+          "text": "How was the lighting in the exact area — bright, dim, flickering, or dark? Were there warning signs, cones, or barriers, and where were they?",
+          "autoAfter": 90
         },
         {
           "id": "employees_aware",
           "label": "Employee awareness",
-          "text": "Did any employees see the hazard before you fell, or see you fall? What did they say or do afterward?",
+          "text": "Did employees see the hazard before you were hurt or see what happened? What did they say or do afterward, and how quickly did they clean or block the area?",
           "autoAfter": -1
         },
         {
           "id": "surveillance",
           "label": "Surveillance urgency",
-          "text": "[Note for the file: most stores overwrite surveillance video within days. Capture the exact spot, date, and time so the attorney can demand preservation immediately.]",
+          "text": "Do you know whether cameras or security may have captured it? Please note the exact date, time, and location so the attorney can ask that any video be preserved.",
           "autoAfter": -1
+        }
+      ]
+    },
+    {
+      "id": "dog_bite_branch",
+      "title": "Dog bite / animal attack — owner, history, and animal control",
+      "when": {
+        "field": "incident_type",
+        "matches": "\\b(?:dog\\s*(?:bite|bit|attack(?:ed)?|maul(?:ed|ing)?)|pit\\s*bull\\s*(?:bite|bit|attack(?:ed)?|maul(?:ed|ing)?)|bit(?:ten)?\\s+by\\s+[^\\n]{0,30}\\bdog|attack(?:ed)?\\s+by\\s+[^\\n]{0,30}\\b(?:dog|animal)|animal\\s+(?:bite|attack)|canine\\s+(?:bite|attack))\\b"
+      },
+      "steps": [
+        {
+          "id": "dog_owner_identity",
+          "label": "Owner identity + address",
+          "text": "Do you know who owns the animal or who was caring for it at the time? What is that person's name, address, or phone number — even partial information helps.",
+          "field": "opposing_party"
+        },
+        {
+          "id": "dog_description_secured",
+          "label": "Animal description + secured?",
+          "text": "Can you describe the animal — breed if you know it, color, size, and name? Do you know where the animal is now and whether it is secured?",
+          "autoAfter": -1
+        },
+        {
+          "id": "dog_control_report",
+          "label": "Animal control contact/report",
+          "text": "Did animal control, police, or another agency respond or take a report? Do you have an incident number, the officer's name, or know whether the animal was quarantined?",
+          "field": "police_report"
+        },
+        {
+          "id": "dog_prior_viciousness",
+          "label": "Prior viciousness / complaints",
+          "text": "As far as you know, had this animal bitten, snapped at, chased, or frightened anyone before? Had neighbors, delivery workers, a landlord, a property manager, or anyone else complained?",
+          "autoAfter": -1
+        },
+        {
+          "id": "dog_vaccination",
+          "label": "Vaccination / quarantine status",
+          "text": "Do you know whether the animal's vaccinations are current, especially rabies? If animal control mentioned quarantine or vaccination records, tell me exactly what they said.",
+          "autoAfter": -1
+        },
+        {
+          "id": "dog_scene_control",
+          "label": "Leash / fence / circumstances",
+          "text": "Where were you when it happened, and was the animal leashed, fenced, held by someone, or loose? If you only know something because someone else told you, tell me who told you.",
+          "autoAfter": 90
+        },
+        {
+          "id": "dog_photos",
+          "label": "Injury / scene photos",
+          "text": "Do you have photos of your injuries, torn clothing, the animal, the fence or gate, or the place where it happened? Please save the originals in the highest quality you have.",
+          "autoAfter": -1
+        },
+        {
+          "id": "dog_witnesses",
+          "label": "Witnesses / animal history",
+          "text": "Did anyone see the attack or know the animal's history — neighbors, delivery workers, or other witnesses? What are their names or how can we reach them?",
+          "autoAfter": -1
+        }
+      ]
+    },
+    {
+      "id": "workplace_branch",
+      "title": "Workplace injury — comp status and third-party facts",
+      "when": {
+        "field": "incident_type",
+        "matches": "\\b(?:workplace\\s+(?:injury|accident|fall|incident)|work\\s+(?:injury|accident|fall|incident)|work\\s*[- ]?related|at\\s+work|while\\s+working|on\\s+duty|injur(?:ed|y)\\s+(?:at|on|while\\s+at)\\s+work|hurt\\s+(?:at|on)\\s+work|on\\s*[- ]?the\\s*[- ]?job|job\\s*[- ]?site|jobsite|construction\\s+(?:site\\s+)?(?:accident|injury|fall)|workers?\\s*['’]?\\s*comp(?:ensation)?|industrial\\s+(?:injury|accident)|occupational\\s+(?:injury|disease)|warehouse\\s+(?:injury|accident)|machin(?:e|ery)\\s+(?:injury|accident)|ladder\\s+(?:fall|accident)|scaffold(?:ing)?\\s+(?:fall|accident))\\b"
+      },
+      "steps": [
+        {
+          "id": "work_employer_identity",
+          "label": "Employer identity",
+          "text": "What is your employer's name, where do you work, and what kind of work were you doing when you were hurt?",
+          "field": "employment"
+        },
+        {
+          "id": "work_reported",
+          "label": "Employer notice / report",
+          "text": "Did you tell a supervisor or manager, and when? Was any workplace incident or injury report filled out, and do you have a copy?",
+          "field": "police_report"
+        },
+        {
+          "id": "work_comp_status",
+          "label": "Workers' comp claim status",
+          "text": "Has a workers' compensation claim been filed, or have you received treatment through workers' compensation? Just tell me what has happened so far — the attorney will review what it means for your situation.",
+          "autoAfter": -1
+        },
+        {
+          "id": "work_third_party",
+          "label": "Third-party involvement",
+          "text": "Was anyone other than your employer or a coworker involved — another driver, a contractor, a property owner, a staffing company, or the company that made or maintained equipment?",
+          "field": "opposing_party"
+        },
+        {
+          "id": "work_equipment",
+          "label": "Equipment / vehicle involved",
+          "text": "Was any vehicle, machine, tool, scaffold, ladder, or safety equipment involved? Who owned or maintained it, as far as you know?",
+          "autoAfter": 90
+        },
+        {
+          "id": "work_severity",
+          "label": "Severity / safety-agency facts",
+          "text": "Was anyone admitted to the hospital, or was there an amputation, loss of an eye, or loss of life? I know these are difficult questions — please answer only what you know.",
+          "autoAfter": -1
+        },
+        {
+          "id": "work_agency_investigation",
+          "label": "OSHA / inspector involvement",
+          "text": "Did OSHA, another safety agency, the police, or an inspector come to the scene or interview anyone? If so, which agency and when?",
+          "autoAfter": 90
+        },
+        {
+          "id": "work_witnesses",
+          "label": "Coworker witnesses",
+          "text": "Which coworkers, supervisors, or other witnesses saw what happened or knew about the hazard beforehand? Please share names and contact information if you have them.",
+          "autoAfter": -1
+        },
+        {
+          "id": "work_prior_safety",
+          "label": "Prior safety complaints",
+          "text": "Had anyone reported the same hazard or a similar incident before, as far as you know? Were there safety meetings, warnings, training, or missing protective equipment?",
+          "autoAfter": 90
+        }
+      ]
+    },
+    {
+      "id": "nursing_home_branch",
+      "title": "Nursing home / elder neglect — resident safety and facility history",
+      "when": {
+        "field": "incident_type",
+        "matches": "\\b(?:nursing\\s+home|nursing\\s+facility|elder(?:ly)?\\s+(?:abuse|neglect)|assisted\\s*[- ]?living|long\\s*[- ]?term\\s+care|skilled\\s+nursing|care\\s+facility|rehab(?:ilitation)?\\s+(?:facility|center)|bed\\s*sores?|pressure\\s+(?:ulcer|ulcers|sore|sores|wound|wounds)|medication\\s+(?:error|errors|mistake|mistakes)|nursing\\s+neglect)\\b"
+      },
+      "steps": [
+        {
+          "id": "nursing_relationship",
+          "label": "Caller relationship to resident",
+          "text": "I am sorry you are having to make this call. May I ask your relationship to the resident and whether you are calling for yourself or on their behalf? We can go slowly.",
+          "autoAfter": -1
+        },
+        {
+          "id": "nursing_resident_facility",
+          "label": "Resident + facility identity",
+          "text": "What is the resident's name, and what is the name and location of the facility? If you know the room, unit, or wing, please include that too.",
+          "field": "opposing_party"
+        },
+        {
+          "id": "nursing_concern_type",
+          "label": "Injury / neglect type",
+          "text": "What injuries or changes have you seen — a fall, bedsores, medication errors, dehydration or weight loss, poor hygiene, wandering, or something else? Tell me in your own words, and take your time.",
+          "field": "injuries"
+        },
+        {
+          "id": "nursing_timeline",
+          "label": "Timeline + recurrence",
+          "text": "When did you first notice the problem, and did it happen once or more than once? What did the resident or staff tell you about how it happened?",
+          "autoAfter": -1
+        },
+        {
+          "id": "nursing_care_needs",
+          "label": "Care needs before incident",
+          "text": "Before this, how much help did the resident need with walking, turning, eating, medication, or using the bathroom? Had staff been told what help they needed?",
+          "autoAfter": 90
+        },
+        {
+          "id": "nursing_complaints",
+          "label": "Prior complaints to administration",
+          "text": "Have you, the resident, or anyone else complained to the administrator, nurse, or care team before? Who was told, when, and what response did you receive?",
+          "autoAfter": -1
+        },
+        {
+          "id": "nursing_photos",
+          "label": "Photographic evidence",
+          "text": "Do you have photos or video of injuries, bedding, clothing, the room, or anything else that concerned you? Please save the originals with the dates they were taken.",
+          "autoAfter": -1
+        },
+        {
+          "id": "nursing_records",
+          "label": "Records / incident reports",
+          "text": "Do you have copies of incident reports, care plans, hospital or ambulance records, medication lists, or messages from the facility? If not, tell me which ones you know exist.",
+          "autoAfter": 90
+        },
+        {
+          "id": "nursing_ombudsman",
+          "label": "Ombudsman / agency contact",
+          "text": "Have you contacted the long-term care ombudsman, adult protective services, or the state licensing office? If yes, who did you speak with and when?",
+          "autoAfter": -1
+        },
+        {
+          "id": "nursing_current_safety",
+          "label": "Resident safe right now?",
+          "text": "Is the resident safe right now, as far as you know? Are they still in the facility, in a hospital, or somewhere else? If they are in immediate danger, please call 911 first, and I will note this for a supervisor right away.",
+          "autoAfter": -1
+        },
+        {
+          "id": "nursing_witnesses",
+          "label": "Witnesses / staff names",
+          "text": "Which staff members, residents, visitors, or family members saw the conditions or incidents? Please share names, roles, and contact information if you have them.",
+          "autoAfter": 90
         }
       ]
     },
@@ -268,13 +584,13 @@
         {
           "id": "ins_contact",
           "label": "Adjuster contact",
-          "text": "Has any insurance company contacted you yet — yours or the other side's? Which company, and when? [Capture neutrally; don't interpret or comment.]",
-          "field": "insurance"
+          "text": "Has any insurance company contacted you yet — yours or the other side's? Which company, and when? I'll write down the facts for the attorney.",
+          "field": "insurance_contact"
         },
         {
           "id": "ins_recorded",
           "label": "Recorded statement?",
-          "text": "Have you given any recorded statement — even a short one? When, and to which company? [Capture as a plain fact. Do NOT comment on consequences or make the caller feel they made a mistake — the attorney evaluates this.]",
+          "text": "Have you given any recorded statement — even a short one? When, and to which company? I'll write down exactly what happened so the attorney can review it.",
           "autoAfter": -1
         },
         {
@@ -286,7 +602,7 @@
         {
           "id": "ins_offer",
           "label": "Offer received?",
-          "text": "Have they offered you any money or mentioned a settlement amount? [Write down the exact figure as a fact — do not evaluate it, react to it, or comment either way.]",
+          "text": "Have they offered you any money or mentioned a settlement amount? If so, tell me the exact figure you were told, and I'll note it for the attorney.",
           "autoAfter": -1
         }
       ]
