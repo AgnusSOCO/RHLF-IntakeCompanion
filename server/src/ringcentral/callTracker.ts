@@ -114,4 +114,20 @@ export class CallTracker extends EventEmitter {
     }
     return undefined;
   }
+
+  /**
+   * Manual end — the agent wraps the session from the UI when the webhook is
+   * slow or lost. Same emit shape as a telephony-driven end; idempotent.
+   */
+  endSession(sessionId: string): boolean {
+    const s = this.sessions.get(sessionId);
+    if (!s || !s.active) return false;
+    s.active = false;
+    this.sessions.delete(sessionId);
+    this.emit("callEnded", {
+      extensionId: s.agentExtensionId,
+      telephonySessionId: sessionId,
+    });
+    return true;
+  }
 }

@@ -265,6 +265,23 @@ export function createHttpApp(
   });
 
   /**
+   * Agent manually wraps up the call — a resilience path when the telephony
+   * webhook is slow or lost. NOT a hangup: RingCentral owns the line; this
+   * finalizes the assist session (summary, analytics) as if the end webhook
+   * had arrived. POST /api/call-end?ext&token {sessionId?}
+   */
+  app.post("/api/call-end", (req, res) => {
+    const extensionId = agentAuth(req, store);
+    if (!extensionId) return res.status(401).json({ error: "unauthorized" });
+    const { sessionId } = req.body ?? {};
+    const ok = hub.endActiveCall(
+      extensionId,
+      sessionId ? String(sessionId).slice(0, 80) : undefined
+    );
+    res.status(ok ? 200 : 409).json({ ok });
+  });
+
+  /**
    * Agent raises their hand mid-call — instant supervisor alert on the admin
    * channel. POST /api/raise-hand?ext&token {sessionId?, note?}
    */

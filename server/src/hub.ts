@@ -333,6 +333,18 @@ export class Hub {
    * live UI mid-call (and echoes to admins watching). Returns false when the
    * extension isn't connected.
    */
+  /**
+   * Agent manually wrapped the active call from the UI — a resilience path
+   * for slow/lost telephony webhooks, NOT a hangup (RingCentral owns that).
+   */
+  endActiveCall(extensionId: string, sessionId?: string): boolean {
+    const id = sessionId ?? this.tracker.activeSessionFor(extensionId);
+    if (!id) return false;
+    const ended = this.tracker.endSession(id);
+    if (ended) console.log(`[hub] manual call end: ext=${extensionId} session=${id}`);
+    return ended;
+  }
+
   /** Agent corrected a lead-sheet field mid-call — route to the live pipeline. */
   setLiveField(extensionId: string, field: string, value: string): boolean {
     const pipeline = this.agents.get(extensionId)?.pipeline;

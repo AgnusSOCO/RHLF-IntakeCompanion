@@ -27,7 +27,11 @@ internal sealed class MainForm : Form
         _uiUrl = uiUrl;
 
         Text = "RHLF Intake Assistant";
-        Width = 420; Height = 680;
+        // The redesigned UI is a three-column workspace (sidebar / script+guidance /
+        // transcript rail) — it needs desktop width. Minimum keeps the transcript
+        // rail usable; below it the rail hides responsively.
+        Width = 1240; Height = 780;
+        MinimumSize = new System.Drawing.Size(940, 600);
         StartPosition = FormStartPosition.CenterScreen;
         ShowIcon = true;
 
