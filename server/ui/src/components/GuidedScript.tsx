@@ -58,7 +58,7 @@ function SectionDashes({
       <span className="sr-only">
         {`${covered} of ${sectionSteps.length} questions covered in ${viewed.section.title}`}
       </span>
-      <div aria-hidden="true" className="flex items-center gap-[7px]">
+      <div aria-hidden="true" className="flex items-center gap-[5px]">
         {sectionSteps.map((step, index) => {
           const isViewed = index === viewed.indexInSection;
           return (
@@ -66,7 +66,7 @@ function SectionDashes({
               key={step.id}
               className={cn(
                 "h-[3px] rounded-full transition-colors duration-300",
-                isViewed ? "w-7" : "w-3.5",
+                isViewed ? "w-5" : "w-3",
                 step.done ? "bg-gold-500" : isViewed ? "bg-ink-800" : "bg-zinc-200",
                 justDoneIds.has(step.id) && "guided-script-dash-flash"
               )}
@@ -214,7 +214,7 @@ export function GuidedScript({
         <h2
           aria-live="polite"
           className={cn(
-            "mt-4 font-display text-[26px] leading-snug tracking-[-0.01em] text-pretty transition-colors duration-300",
+            "mt-4 max-w-[24rem] font-display text-[26px] leading-snug tracking-[-0.01em] text-pretty transition-colors duration-300",
             viewed.step.done ? "text-zinc-400" : "text-zinc-900"
           )}
         >
@@ -231,19 +231,19 @@ export function GuidedScript({
               disabled={!canGoBack}
               aria-label="Previous question"
               title="View previous question — completion is unchanged"
-              className="grid h-9 w-9 place-items-center rounded-md border border-zinc-200 bg-white text-zinc-500 shadow-sm transition-colors hover:border-zinc-300 hover:text-zinc-800 disabled:cursor-not-allowed disabled:opacity-35"
+              className="grid h-8 w-8 place-items-center rounded-md border border-zinc-200 bg-white text-zinc-500 shadow-sm transition-colors hover:border-zinc-300 hover:text-zinc-800 disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => goTo(viewedIndex + 1)}
               disabled={!canGoForward}
               title="View next question — completion is unchanged"
-              className="inline-flex h-9 items-center gap-1 rounded-md bg-ink-900 px-4 text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-ink-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400"
+              className="inline-flex h-8 items-center gap-1 rounded-md bg-ink-900 px-3 text-[12px] font-medium text-white shadow-sm transition-colors hover:bg-ink-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400"
             >
               Next question
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
 
