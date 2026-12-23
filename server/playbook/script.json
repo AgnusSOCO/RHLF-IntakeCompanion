@@ -61,7 +61,7 @@
       "when": {
         "flag": "wrongful\\s+death|death|fatal|died|passed\\s+away|killed|deceased",
         "field": "incident_type",
-        "matches": "\\bwrongful\\s*[- ]?death\\b|\\bfatal(?:ity|ities|ly)?\\b|\\bdeath\\b|\\bdied\\b|\\bpassed\\s+away\\b|\\bkilled\\b|\\bdeceased\\b|\\blost\\s+(?:my|her|his|their)\\s+(?:mother|father|mom|dad|husband|wife|spouse|son|daughter|child|brother|sister|grandmother|grandfather|grandparent|loved\\s+one|family\\s+member)\\b|\\bloss\\s+of\\s+life\\b"
+        "matches": "\\bwrongful\\s*[- ]?death\\b|\\bfatal(?:ity|ities|ly)?\\b|\\bdeath\\b|\\bdied\\b|\\bpassed\\s+away\\b|\\bkilled\\b|\\bdeceased\\b|\\blost\\s+(?:my|her|his|their)\\s+(?:mother|father|mom|dad|husband|wife|spouse|partner|son|daughter|child|brother|sister|grandmother|grandfather|grandparent|loved\\s+one|family\\s+member)\\b|\\blost\\s+a\\s+loved\\s+one\\b|\\bloss\\s+of\\s+life\\b"
       },
       "steps": [
         {
@@ -101,7 +101,7 @@
       "title": "Motor vehicle accident — evidence and coverage",
       "when": {
         "field": "incident_type",
-        "matches": "\\b(?:mva|motor\\s+vehicle|car|cars|auto|automobile|vehicle|vehicles|car\\s+accident|auto\\s+accident|crash|crashed|collision|rollover|truck|semi|18\\s*[- ]?wheeler|eighteen\\s*[- ]?wheeler|big\\s*[- ]?rig|tractor\\s*[- ]?trailer|uber|lyft|rideshare|ride\\s*[- ]?share|motorcycle|motorbike|scooter|rear\\s*[- ]?end(?:ed)?|hit\\s*[- ]?and\\s*[- ]?run|suv|pickup|van|bus|pedestrian|bicycle|cyclist|fender\\s*[- ]?bender|t\\s*[- ]?boned?|broadside(?:d)?|side\\s*[- ]?swipe(?:d)?)\\b|\\b(?:carro|carros|cami[oó]n|troca|choque|motocicleta|moto|veh[ií]culo|camioneta|autom[oó]vil)\\b"
+        "matches": "\\b(?:mva|motor\\s+vehicle|car|cars|auto|automobile|vehicle|vehicles|car\\s+accident|auto\\s+accident|crash|crashed|collision|rollover|truck|semi|18\\s*[- ]?wheeler|eighteen\\s*[- ]?wheeler|big\\s*[- ]?rig|tractor\\s*[- ]?trailer|uber|lyft|rideshare|ride\\s*[- ]?share|motorcycle|motorbike|scooter|rear\\s*[- ]?end(?:ed)?|hit\\s*[- ]?and\\s*[- ]?run|suv|pickup|van|bus|pedestrian|bicycle|bike\\s+(?:accident|crash|collision)|e\\s*[- ]?bike|ebike|cyclist|fender\\s*[- ]?bender|t\\s*[- ]?boned?|broadside(?:d)?|side\\s*[- ]?swipe(?:d)?)\\b|\\b(?:carro|carros|cami[oó]n|troca|choque|motocicleta|moto|bicicleta|peat[oó]n|atropell(?:o|ado|ada)|colisi[oó]n|veh[ií]culo|camioneta|autom[oó]vil)\\b"
       },
       "steps": [
         {
@@ -119,8 +119,8 @@
         {
           "id": "impact_position",
           "label": "Impact + seating position",
-          "text": "Where was your vehicle hit, and where were you sitting? Do you remember whether your seat belt was on and whether any airbags deployed?",
-          "autoAfter": 90
+          "text": "Where were you when the impact happened? If you were in a vehicle, where was it hit and where were you sitting? Was your seat belt on, and did any airbags deploy? If you were walking or riding, how were you struck?",
+          "autoAfter": -1
         },
         {
           "id": "insurance_auto",
@@ -143,8 +143,8 @@
         {
           "id": "photos_vehicle_location",
           "label": "Photos + vehicle location",
-          "text": "Do you have photos of the vehicles, the scene, or your injuries? Please save the originals, and let me know where your vehicle is now in case the attorney needs it inspected.",
-          "autoAfter": 90
+          "text": "Do you have photos of the vehicles, the scene, or your injuries? Please save the originals. If a vehicle you own or were using is available, where is it now in case the attorney needs it inspected?",
+          "autoAfter": -1
         }
       ]
     },
@@ -153,13 +153,13 @@
       "title": "Other occupants — potential additional cases",
       "when": {
         "field": "incident_type",
-        "matches": "\\b(?:mva|motor\\s+vehicle|car|cars|auto|automobile|vehicle|vehicles|car\\s+accident|auto\\s+accident|crash|crashed|collision|rollover|truck|semi|18\\s*[- ]?wheeler|eighteen\\s*[- ]?wheeler|big\\s*[- ]?rig|tractor\\s*[- ]?trailer|uber|lyft|rideshare|ride\\s*[- ]?share|motorcycle|motorbike|scooter|rear\\s*[- ]?end(?:ed)?|hit\\s*[- ]?and\\s*[- ]?run|suv|pickup|van|bus|pedestrian|bicycle|cyclist|fender\\s*[- ]?bender|t\\s*[- ]?boned?|broadside(?:d)?|side\\s*[- ]?swipe(?:d)?)\\b|\\b(?:carro|carros|cami[oó]n|troca|choque|motocicleta|moto|veh[ií]culo|camioneta|autom[oó]vil)\\b"
+        "matches": "\\b(?:mva|motor\\s+vehicle|car|cars|auto|automobile|vehicle|vehicles|car\\s+accident|auto\\s+accident|crash|crashed|collision|rollover|truck|semi|18\\s*[- ]?wheeler|eighteen\\s*[- ]?wheeler|big\\s*[- ]?rig|tractor\\s*[- ]?trailer|uber|lyft|rideshare|ride\\s*[- ]?share|motorcycle|motorbike|scooter|rear\\s*[- ]?end(?:ed)?|hit\\s*[- ]?and\\s*[- ]?run|suv|pickup|van|bus|pedestrian|bicycle|bike\\s+(?:accident|crash|collision)|e\\s*[- ]?bike|ebike|cyclist|fender\\s*[- ]?bender|t\\s*[- ]?boned?|broadside(?:d)?|side\\s*[- ]?swipe(?:d)?)\\b|\\b(?:carro|carros|cami[oó]n|troca|choque|motocicleta|moto|bicicleta|peat[oó]n|atropell(?:o|ado|ada)|colisi[oó]n|veh[ií]culo|camioneta|autom[oó]vil)\\b"
       },
       "steps": [
         {
           "id": "passengers_any",
           "label": "Anyone else in the vehicle",
-          "text": "Was anyone else in the vehicle with you — family, friends, or children? Please tell me each person's name and age.",
+          "text": "Was anyone else in the vehicle or with you when it happened — family, friends, or children? Please tell me each person's name and age.",
           "autoAfter": -1
         },
         {
@@ -181,7 +181,7 @@
       "title": "Commercial truck — evidence preservation",
       "when": {
         "field": "incident_type",
-        "matches": "\\b(?:truck|semi(?:\\s*[- ]?truck)?|18\\s*[- ]?wheeler|eighteen\\s*[- ]?wheeler|big\\s*[- ]?rig|tractor\\s*[- ]?trailer|box\\s+truck|commercial\\s+(?:truck|vehicle|carrier)|delivery\\s+(?:truck|van)|freightliner|carrier|dot\\s+number)\\b|\\bcami[oó]n(?:\\s+grande)?\\b"
+        "matches": "\\b(?:truck|semi(?:\\s*[- ]?truck)?|18\\s*[- ]?wheeler|eighteen\\s*[- ]?wheeler|big\\s*[- ]?rig|tractor\\s*[- ]?trailer|box\\s+truck|commercial\\s+(?:truck|vehicle|carrier)|delivery\\s+(?:truck|van)|freightliner|dot\\s+number)\\b|\\bcami[oó]n(?:\\s+grande)?\\b"
       },
       "steps": [
         {
@@ -200,7 +200,7 @@
           "id": "truck_cargo",
           "label": "Cargo",
           "text": "Do you know what the truck was carrying — was any cargo spilled, shifted, or scattered at the scene?",
-          "autoAfter": 90
+          "autoAfter": -1
         },
         {
           "id": "truck_where_now",
@@ -240,7 +240,7 @@
           "id": "rideshare_reported",
           "label": "App / insurer communications",
           "text": "Have you reported the crash in the app, or received messages from Uber, Lyft, or an insurance company? Please save screenshots and any claim or incident numbers.",
-          "autoAfter": 90
+          "autoAfter": -1
         }
       ]
     },
@@ -284,7 +284,7 @@
       "title": "Premises / slip-and-fall — hazard, notice, and proof",
       "when": {
         "field": "incident_type",
-        "matches": "\\b(?:slip(?:ped)?(?:\\s+and\\s+(?:fall|fell))?|slip\\s+and\\s+fall|trip(?:ped)?(?:\\s+and\\s+(?:fall|fell))?|trip\\s+and\\s+fall|premises|wet\\s+floor|uneven\\s+(?:floor|flooring|pavement|sidewalk)|broken\\s+(?:step|steps|stairs?|handrail)|poor\\s+lighting|falling\\s+(?:object|merchandise|debris)|fell\\s+(?:on|down|off)\\s+(?:the\\s+)?(?:stairs|stairway|steps)|fell\\s+(?:at|in|on)\\s+(?:a\\s+|an\\s+|the\\s+)?(?:store|hotel|casino|apartment|restaurant|property|parking\\s+lot|sidewalk)|fall\\s+(?:at|in|on)\\s+(?:a\\s+|an\\s+|the\\s+)?(?:store|hotel|casino|apartment|restaurant|property|parking\\s+lot|sidewalk)|(?:store|hotel|casino|apartment|restaurant|parking\\s+lot|sidewalk)\\s+(?:fall|trip|slip)|stair(?:s|way)?\\s+fall)\\b"
+        "matches": "\\b(?:slip(?:ped)?(?:\\s+and\\s+(?:fall|fell))?|slip\\s+and\\s+fall|trip(?:ped)?(?:\\s+and\\s+(?:fall|fell))?|trip\\s+and\\s+fall|premises|wet\\s+floor|uneven\\s+(?:floor|flooring|pavement|sidewalk)|broken\\s+(?:step|steps|stairs?|handrail)|poor\\s+lighting|slippery\\s+(?:floor|surface|walkway|steps?)|ceiling\\s+(?:collapse|fell)|falling\\s+(?:object|merchandise|debris)|fell\\s+(?:on|down|off)\\s+(?:the\\s+)?(?:stairs|stairway|steps)|fell\\s+(?:at|in|on)\\s+(?:a\\s+|an\\s+|the\\s+)?(?:store|hotel|casino|apartment|restaurant|property|parking\\s+lot|sidewalk)|fall\\s+(?:at|in|on)\\s+(?:a\\s+|an\\s+|the\\s+)?(?:store|hotel|casino|apartment|restaurant|property|parking\\s+lot|sidewalk)|(?:store|hotel|casino|apartment|restaurant|parking\\s+lot|sidewalk)\\s+(?:fall|trip|slip)|stair(?:s|way)?\\s+fall)\\b"
       },
       "steps": [
         {
@@ -303,7 +303,7 @@
           "id": "premises_source",
           "label": "How hazard got there",
           "text": "Do you know how the hazard got there? Did an employee or the property owner cause it, or did you see anyone else spill, drop, or create it?",
-          "autoAfter": 90
+          "autoAfter": -1
         },
         {
           "id": "premises_prior_complaints",
@@ -333,13 +333,13 @@
           "id": "premises_footwear",
           "label": "Footwear preserved",
           "text": "What shoes were you wearing, and do you still have them? Please keep them in the same condition without cleaning or repairing them.",
-          "autoAfter": 90
+          "autoAfter": -1
         },
         {
           "id": "premises_lighting",
           "label": "Lighting + warnings",
           "text": "How was the lighting in the exact area — bright, dim, flickering, or dark? Were there warning signs, cones, or barriers, and where were they?",
-          "autoAfter": 90
+          "autoAfter": -1
         },
         {
           "id": "employees_aware",
@@ -360,7 +360,7 @@
       "title": "Dog bite / animal attack — owner, history, and animal control",
       "when": {
         "field": "incident_type",
-        "matches": "\\b(?:dog\\s*(?:bite|bit|attack(?:ed)?|maul(?:ed|ing)?)|pit\\s*bull\\s*(?:bite|bit|attack(?:ed)?|maul(?:ed|ing)?)|bit(?:ten)?\\s+by\\s+[^\\n]{0,30}\\bdog|attack(?:ed)?\\s+by\\s+[^\\n]{0,30}\\b(?:dog|animal)|animal\\s+(?:bite|attack)|canine\\s+(?:bite|attack))\\b"
+        "matches": "\\b(?:dog\\s*(?:bite|bit|attack(?:ed)?|maul(?:ed|ing)?)|pit\\s*bull\\s*(?:bite|bit|attack(?:ed)?|maul(?:ed|ing)?)|bit(?:ten)?\\s+by\\s+[^\\n]{0,30}\\b(?:dog|pit\\s*bull|canine)|attack(?:ed)?\\s+by\\s+[^\\n]{0,30}\\b(?:dog|animal)|animal\\s+(?:bite|attack)|canine\\s+(?:bite|attack))\\b"
       },
       "steps": [
         {
@@ -397,7 +397,7 @@
           "id": "dog_scene_control",
           "label": "Leash / fence / circumstances",
           "text": "Where were you when it happened, and was the animal leashed, fenced, held by someone, or loose? If you only know something because someone else told you, tell me who told you.",
-          "autoAfter": 90
+          "autoAfter": -1
         },
         {
           "id": "dog_photos",
@@ -418,7 +418,7 @@
       "title": "Workplace injury — comp status and third-party facts",
       "when": {
         "field": "incident_type",
-        "matches": "\\b(?:workplace\\s+(?:injury|accident|fall|incident)|work\\s+(?:injury|accident|fall|incident)|work\\s*[- ]?related|at\\s+work|while\\s+working|on\\s+duty|injur(?:ed|y)\\s+(?:at|on|while\\s+at)\\s+work|hurt\\s+(?:at|on)\\s+work|on\\s*[- ]?the\\s*[- ]?job|job\\s*[- ]?site|jobsite|construction\\s+(?:site\\s+)?(?:accident|injury|fall)|workers?\\s*['’]?\\s*comp(?:ensation)?|industrial\\s+(?:injury|accident)|occupational\\s+(?:injury|disease)|warehouse\\s+(?:injury|accident)|machin(?:e|ery)\\s+(?:injury|accident)|ladder\\s+(?:fall|accident)|scaffold(?:ing)?\\s+(?:fall|accident))\\b"
+        "matches": "\\b(?:workplace\\s+(?:injury|accident|fall|incident)|work\\s+(?:injury|accident|fall|incident)|work\\s*[- ]?related|at\\s+work|while\\s+working|on\\s+duty|injur(?:ed|y)\\s+(?:at|on|while\\s+at)\\s+work|hurt\\s+(?:at|on)\\s+work|on\\s*[- ]?the\\s*[- ]?job|job\\s*[- ]?site|jobsite|construction\\s+(?:site\\s+)?(?:accident|injury|fall)|(?:accident|injury|fall)\\s+(?:at|on)\\s+(?:a\\s+)?construction\\s+site|construction\\s+worker\\s+(?:accident|injury|fall)|workers?\\s*['’]?\\s*comp(?:ensation)?|industrial\\s+(?:injury|accident)|occupational\\s+(?:injury|disease)|warehouse\\s+(?:injury|accident)|factory\\s+(?:injury|accident))\\b"
       },
       "steps": [
         {
@@ -449,7 +449,7 @@
           "id": "work_equipment",
           "label": "Equipment / vehicle involved",
           "text": "Was any vehicle, machine, tool, scaffold, ladder, or safety equipment involved? Who owned or maintained it, as far as you know?",
-          "autoAfter": 90
+          "autoAfter": -1
         },
         {
           "id": "work_severity",
@@ -461,7 +461,7 @@
           "id": "work_agency_investigation",
           "label": "OSHA / inspector involvement",
           "text": "Did OSHA, another safety agency, the police, or an inspector come to the scene or interview anyone? If so, which agency and when?",
-          "autoAfter": 90
+          "autoAfter": -1
         },
         {
           "id": "work_witnesses",
@@ -473,7 +473,7 @@
           "id": "work_prior_safety",
           "label": "Prior safety complaints",
           "text": "Had anyone reported the same hazard or a similar incident before, as far as you know? Were there safety meetings, warnings, training, or missing protective equipment?",
-          "autoAfter": 90
+          "autoAfter": -1
         }
       ]
     },
@@ -482,7 +482,7 @@
       "title": "Nursing home / elder neglect — resident safety and facility history",
       "when": {
         "field": "incident_type",
-        "matches": "\\b(?:nursing\\s+home|nursing\\s+facility|elder(?:ly)?\\s+(?:abuse|neglect)|assisted\\s*[- ]?living|long\\s*[- ]?term\\s+care|skilled\\s+nursing|care\\s+facility|rehab(?:ilitation)?\\s+(?:facility|center)|bed\\s*sores?|pressure\\s+(?:ulcer|ulcers|sore|sores|wound|wounds)|medication\\s+(?:error|errors|mistake|mistakes)|nursing\\s+neglect)\\b"
+        "matches": "\\b(?:nursing\\s+home|nursing\\s+facility|elder(?:ly)?\\s+(?:abuse|neglect)|assisted\\s*[- ]?living|long\\s*[- ]?term\\s+care|skilled\\s+nursing|care\\s+facility|rehab(?:ilitation)?\\s+(?:facility|center)|nursing\\s+neglect)\\b"
       },
       "steps": [
         {
@@ -496,6 +496,12 @@
           "label": "Resident + facility identity",
           "text": "What is the resident's name, and what is the name and location of the facility? If you know the room, unit, or wing, please include that too.",
           "field": "opposing_party"
+        },
+        {
+          "id": "nursing_current_safety",
+          "label": "Resident safe right now?",
+          "text": "Is the resident safe right now, as far as you know? Are they still in the facility, in a hospital, or somewhere else? If they are in immediate danger, please call 911 first, and I will note this for a supervisor right away.",
+          "autoAfter": -1
         },
         {
           "id": "nursing_concern_type",
@@ -513,7 +519,7 @@
           "id": "nursing_care_needs",
           "label": "Care needs before incident",
           "text": "Before this, how much help did the resident need with walking, turning, eating, medication, or using the bathroom? Had staff been told what help they needed?",
-          "autoAfter": 90
+          "autoAfter": -1
         },
         {
           "id": "nursing_complaints",
@@ -531,7 +537,7 @@
           "id": "nursing_records",
           "label": "Records / incident reports",
           "text": "Do you have copies of incident reports, care plans, hospital or ambulance records, medication lists, or messages from the facility? If not, tell me which ones you know exist.",
-          "autoAfter": 90
+          "autoAfter": -1
         },
         {
           "id": "nursing_ombudsman",
@@ -540,16 +546,10 @@
           "autoAfter": -1
         },
         {
-          "id": "nursing_current_safety",
-          "label": "Resident safe right now?",
-          "text": "Is the resident safe right now, as far as you know? Are they still in the facility, in a hospital, or somewhere else? If they are in immediate danger, please call 911 first, and I will note this for a supervisor right away.",
-          "autoAfter": -1
-        },
-        {
           "id": "nursing_witnesses",
           "label": "Witnesses / staff names",
           "text": "Which staff members, residents, visitors, or family members saw the conditions or incidents? Please share names, roles, and contact information if you have them.",
-          "autoAfter": 90
+          "autoAfter": -1
         }
       ]
     },
